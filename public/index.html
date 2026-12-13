@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="dark" />
+    <title>websteal bot</title>
+    <link rel="stylesheet" href="/styles.css" />
+  </head>
+  <body>
+    <header class="top">
+      <div class="brand"><span class="mark"></span> websteal <span class="sep">/</span> bot</div>
+      <nav class="tabs" id="tabs">
+        <button class="tab is-on" data-panel="live">Live</button>
+        <button class="tab" data-panel="site">Websteal</button>
+        <button class="tab" data-panel="server">Server</button>
+        <button class="tab" data-panel="commands">Commands</button>
+      </nav>
+      <span class="pill" id="status-pill">checking…</span>
+    </header>
+
+    <main>
+      <section class="panel is-on" id="panel-live">
+        <div class="stats">
+          <div class="stat"><b id="stat-state">—</b><span>bot</span></div>
+          <div class="stat"><b id="stat-guilds">—</b><span>servers</span></div>
+          <div class="stat"><b id="stat-uptime">—</b><span>uptime</span></div>
+          <div class="stat"><b id="stat-worlds">—</b><span>worlds listed</span></div>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <h2>Leaderboards</h2>
+            <div class="switch" id="board-switch">
+              <button data-board="richest" class="is-on">Richest</button>
+              <button data-board="longest">Longest</button>
+              <button data-board="worlds">Worlds</button>
+            </div>
+          </div>
+          <ol class="board" id="board-list"><li class="empty">Loading…</li></ol>
+          <p class="hint" id="board-hint">Live from websteal.</p>
+        </div>
+      </section>
+
+      <section class="panel" id="panel-site">
+        <div class="card">
+          <div class="card-head">
+            <h2>websteal.top</h2>
+            <a class="btn" href="https://websteal.top/" target="_blank" rel="noreferrer">Open in a new tab ↗</a>
+          </div>
+          <div class="frame">
+            <iframe src="https://websteal.top/" title="websteal.top" loading="lazy" referrerpolicy="no-referrer"></iframe>
+          </div>
+          <p class="hint">If the frame stays empty, websteal does not allow being embedded — use the button above.</p>
+        </div>
+
+        <div class="card">
+          <h2>Arcade</h2>
+          <div class="games" id="games"></div>
+        </div>
+
+        <div class="card">
+          <h2>Where to go</h2>
+          <div class="links" id="quick-links"></div>
+        </div>
+      </section>
+
+      <section class="panel" id="panel-server">
+        <form class="card" id="settings">
+          <div class="card-head">
+            <h2>Server settings</h2>
+            <span class="hint" id="save-state"></span>
+          </div>
+
+          <label>
+            Welcome channel
+            <select id="welcome-channel"><option value="">off</option></select>
+          </label>
+
+          <label>
+            Welcome message
+            <textarea id="welcome-message" rows="3" maxlength="500"></textarea>
+          </label>
+          <p class="hint">Placeholders: <code>{user}</code> · <code>{name}</code> · <code>{count}</code> · <code>{site}</code></p>
+
+          <label>
+            Leaderboard channel
+            <select id="leaderboard-channel"><option value="">off</option></select>
+          </label>
+
+          <div class="row">
+            <label>
+              Board
+              <select id="leaderboard-board"></select>
+            </label>
+            <label>
+              Every (hours)
+              <input id="leaderboard-hours" type="number" min="1" max="168" step="1" />
+            </label>
+          </div>
+
+          <label>
+            Dashboard password <span class="hint">only if one is set on the server</span>
+            <input id="password" type="password" autocomplete="off" />
+          </label>
+
+          <button class="btn primary" type="submit">Save settings</button>
+        </form>
+      </section>
+
+      <section class="panel" id="panel-commands">
+        <div class="card">
+          <h2>Slash commands</h2>
+          <ul class="commands" id="command-list"></ul>
+        </div>
+      </section>
+    </main>
+
+    <script type="module" src="/app.js"></script>
+  </body>
+</html>

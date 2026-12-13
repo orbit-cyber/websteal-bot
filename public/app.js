@@ -1,0 +1,200 @@
+const $ = (id) => document.getElementById(id);
+
+const state = {
+  board: 'richest',
+  site: 'https://websteal.top',
+  top: null,
+  status: null,
+};
+
+const number = (value) => Number(value ?? 0).toLocaleString('en-US');
+
+const escape = (text) =>
+  String(text ?? '').replace(/[&<>"']/g, (char) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[char]);
+
+async function getJson(path) {
+  const res = await fetch(path);
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(data.error ?? `${path} answered ${res.status}`);
+  return data;
+}
+
+function shortTime(seconds) {
+  const total = Math.round(Number(seconds) || 0);
+  const hours = Math.floor(total / 3600);
+  const minutes = Math.floor((total % 3600) / 60);
+  if (hours >= 24) return `${Math.floor(hours / 24)}d ${hours % 24}h`;
+  return hours ? `${hours}h ${minutes}m` : `${minutes}m`;
+}
+
+// --- panels -------------------------------------------------------------
+
+$('tabs').addEventListener('click', (event) => {
+  const button = event.target.closest('button[data-panel]');
+  if (!button) return;
+
+  for (const tab of $('tabs').querySelectorAll('.tab')) {
+    tab.classList.toggle('is-on', tab === button);
+  }
+  for (const panel of document.querySelectorAll('.panel')) {
+    panel.classList.toggle('is-on', panel.id === `panel-${button.dataset.panel}`);
+  }
+});
+
+$('board-switch').addEventListener('click', (event) => {
+  const button = event.target.closest('button[data-board]');
+  if (!button) return;
+
+  state.board = button.dataset.board;
+  for (const other of $('board-switch').querySelectorAll('button')) {
+    other.classList.toggle('is-on', other === button);
+  }
+  renderBoard();
+});
+
+// --- rendering ----------------------------------------------------------
+
+function renderBoard() {
+  const list = $('board-list');
+  const entries = (state.top?.[state.board] ?? []).slice(0, 10);
+
+  if (!entries.length) {
+    list.innerHTML = '<li class="empty">Nothing on this board yet.</li>';
+    return;
+  }
+
+  list.innerHTML = entries
+    .map((entry) => {
+      if (state.board === 'worlds') {
+        const url = `${state.site}/#/play/${encodeURIComponent(entry.id)}`;
+        return `<li><a href="${url}" target="_blank" rel="noreferrer">${escape(entry.title)}</a><span>${escape(entry.author)} · ${number(entry.plays)} plays</span></li>`;
+      }
+
+      const url = `${state.site}/#/profile/${encodeURIComponent(entry.handle)}`;
+      const value = state.board === 'richest' ? `${number(entry.value)} bux` : number(entry.value);
+      return `<li><a href="${url}" target="_blank" rel="noreferrer">${escape(entry.name)}</a><span>@${escape(entry.handle)} · ${value}</span></li>`;
+    })
+    .join('');
+}
+
+function renderCommands(commands = []) {
+  $('command-list').innerHTML = commands
+    .map((command) => `<li><b>/${escape(command.name)}</b><span>${escape(command.description)}</span></li>`)
+    .join('');
+}
+
+function renderGames(games = []) {
+  $('games').innerHTML = games
+    .map(
+      (game) =>
+        `<a class="game" href="${game.url}" target="_blank" rel="noreferrer"><b>${escape(game.name)}</b><span>${escape(game.blurb)}</span></a>`,
+    )
+    .join('');
+}
+
+function renderLinks(links = []) {
+  $('quick-links').innerHTML = links
+    .map((link) => `<a class="btn" href="${link.url}" target="_blank" rel="noreferrer">${escape(link.label)}</a>`)
+    .join('');
+}
+
+// --- loading ------------------------------------------------------------
+
+async function loadStatus() {
+  const status = await getJson('/api/status');
+  state.status = status;
+  state.site = status.site ?? state.site;
+
+  const pill = $('status-pill');
+  pill.textContent = status.online
+    ? `online · ${status.guilds} server${status.guilds === 1 ? '' : 's'}`
+    : 'offline · no token yet';
+  pill.classList.toggle('is-off', !status.online);
+
+  $('stat-state').textContent = status.online ? `@${status.bot?.tag ?? 'bot'}` : 'offline';
+  $('stat-guilds').textContent = String(status.guilds);
+  $('stat-uptime').textContent = shortTime(status.uptimeSeconds);
+
+  $('leaderboard-board').innerHTML = (status.boards ?? [])
+    .map((board) => `<option value="${board.key}">${escape(board.name)} — ${escape(board.blurb)}</option>`)
+    .join('');
+
+  renderCommands(status.commands);
+  renderGames(status.arcade);
+  renderLinks(status.quickLinks);
+}
+
+async function loadTop() {
+  try {
+    state.top = await getJson('/api/top');
+    $('stat-worlds').textContent = String((state.top.worlds ?? []).length);
+    $('board-hint').textContent = 'Live from websteal.top.';
+    renderBoard();
+  } catch (err) {
+    $('board-list').innerHTML = `<li class="empty">${escape(err.message)}</li>`;
+    $('board-hint').textContent = 'websteal did not answer — it will be tried again every minute.';
+  }
+}
+
+async function loadSettings() {
+  const [{ config }, guild] = await Promise.all([
+    getJson('/api/config'),
+    getJson('/api/guild').catch(() => ({ channels: [] })),
+  ]);
+
+  const options = (selected) =>
+    ['<option value="">off</option>']
+      .concat(
+        (guild.channels ?? []).map(
+          (channel) =>
+            `<option value="${channel.id}"${channel.id === selected ? ' selected' : ''}>#${escape(channel.name)}</option>`,
+        ),
+      )
+      .join('');
+
+  $('welcome-channel').innerHTML = options(config.welcomeChannelId);
+  $('leaderboard-channel').innerHTML = options(config.leaderboardChannelId);
+  $('welcome-message').value = config.welcomeMessage ?? '';
+  $('leaderboard-board').value = config.leaderboardBoard ?? 'richest';
+  $('leaderboard-hours').value = String(config.leaderboardIntervalHours ?? 24);
+  $('password').value = localStorage.getItem('dashboard-password') ?? '';
+}
+
+$('settings').addEventListener('submit', async (event) => {
+  event.preventDefault();
+
+  const password = $('password').value;
+  localStorage.setItem('dashboard-password', password);
+  $('save-state').textContent = 'saving…';
+
+  const res = await fetch('/api/config', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json', 'x-dashboard-password': password },
+    body: JSON.stringify({
+      welcomeChannelId: $('welcome-channel').value,
+      welcomeMessage: $('welcome-message').value,
+      leaderboardChannelId: $('leaderboard-channel').value,
+      leaderboardBoard: $('leaderboard-board').value,
+      leaderboardIntervalHours: Number($('leaderboard-hours').value) || 24,
+    }),
+  });
+
+  const data = await res.json().catch(() => ({}));
+  $('save-state').textContent = res.ok ? 'saved' : (data.error ?? `could not save (${res.status})`);
+});
+
+async function start() {
+  try {
+    await loadStatus();
+  } catch {
+    $('status-pill').textContent = 'dashboard cannot reach the bot';
+    $('status-pill').classList.add('is-off');
+  }
+
+  await loadTop();
+  await loadSettings().catch(() => {});
+
+  setInterval(loadTop, 60_000);
+}
+
+start();

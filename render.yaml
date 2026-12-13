@@ -1,0 +1,24 @@
+services:
+  - type: web
+    name: websteal-bot
+    runtime: docker
+    plan: free
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /healthz
+    envVars:
+      - key: DISCORD_TOKEN
+        sync: false
+      - key: DISCORD_CLIENT_ID
+        sync: false
+      - key: GUILD_ID
+        sync: false
+      - key: MEMBERS_INTENT
+        value: 'false'
+      - key: WELCOME_CHANNEL_ID
+        value: ''
+      - key: LEADERBOARD_CHANNEL_ID
+        value: ''
+      - key: DASHBOARD_PASSWORD
+        value: ''
+      - key: WEBSTEAL_API
+        value: https://websteal-app.onrender.com
