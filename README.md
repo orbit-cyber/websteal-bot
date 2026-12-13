@@ -19,7 +19,13 @@ Not affiliated with websteal — it reads the site's public API:
 | `/discover` | the five most played worlds right now, each a button that plays it |
 | `/top [board]` | live leaderboard: richest bux, longest played, top worlds |
 | `/profile <handle>` | a player's card: name, badges, joined, worlds, followers, friends |
+| `/rank <handle> [board]` | where that player sits on the richest or longest board, and who is ahead |
+| `/compare <player> <other>` | two players side by side, with links to both profiles |
+| `/world <name>` | finds a world by name among the most played, with a button to play it |
+| `/random` | drops you into a random world from that list |
 | `/arcade [game]` | the seven free cabinets, or one of them |
+| `/server` | this server: members, channels, roles, boosts, when it was made, its owner |
+| `/invite` | the bot's invite link and the dashboard address, shown only to you |
 | `/ping` | round trip, uptime, servers, gateway |
 
 On its own it also:
