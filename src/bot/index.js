@@ -5,8 +5,10 @@ import { getTop, links, site } from '../websteal.js';
 import { alert, field, modLog, report } from './alerts.js';
 import { boardText, boards } from './boards.js';
 import { commands } from './commands/index.js';
+import { handleComponent } from './components.js';
 import { ensureModPanel, handleModeration } from './moderation.js';
 import { pushSettings, restoreSettings, settingsNote } from './settingsSync.js';
+import { announceUpdate } from './updates.js';
 import { buttonRows, embed, linkButton } from './ui.js';
 
 export function startBot() {
@@ -23,6 +25,7 @@ export function startBot() {
   client.on(Events.GuildMemberAdd, (member) => onMemberJoin(member));
   client.on(Events.GuildCreate, (guild) => onGuildJoin(guild));
   client.on(Events.MessageCreate, (message) => moderateMessage(message));
+  client.on(Events.GuildMemberRemove, (member) => onMemberLeave(member));
 
   // Maintenance: anything that takes the bot off Discord, or breaks a call, is
   // reported to the alerts channel when one is picked on the dashboard.
@@ -63,6 +66,9 @@ async function onReady(bot) {
   await restoreSettings(bot).catch((err) => console.error(`Could not restore the settings: ${err.message}`));
   await ensureModPanel(bot).catch((err) => console.error(`Could not post the moderation panel: ${err.message}`));
 
+  // Once per version: what this update brought, in the channel that was picked.
+  await announceUpdate(bot).catch((err) => console.error(`Could not announce the update: ${err.message}`));
+
   try {
     await registerCommands(bot);
   } catch (err) {
@@ -78,6 +84,7 @@ async function onReady(bot) {
 
   startLeaderboardLoop(bot);
   startAutomationLoop(bot);
+  startWorldWatch(bot);
 }
 
 // A server's own commands show at once, where global ones can take an hour, so
@@ -116,8 +123,10 @@ async function onGuildJoin(guild) {
 }
 
 async function onInteraction(interaction) {
-  // The moderation panel's buttons and its forms arrive here too.
+  // The moderation panel's buttons and its forms arrive here too, then the
+  // poll and giveaway buttons.
   if (await handleModeration(interaction)) return;
+  if (await handleComponent(interaction)) return;
 
   if (!interaction.isChatInputCommand()) return;
 
@@ -157,6 +166,57 @@ async function onMemberJoin(member) {
     .replaceAll('{site}', `${site}/`);
 
   await channel.send({ embeds: [embed(`Welcome to ${member.guild.name}`, text)] }).catch(() => {});
+}
+
+function startWorldWatch(client) {
+  async function tick() {
+    const config = readConfig();
+    if (!config.worldWatchChannelId) return;
+
+    try {
+      const world = (await getTop()).worlds[0];
+      if (!world || world.id === config.lastTopWorldId) return;
+
+      const first = !config.lastTopWorldId;
+      writeConfig({ lastTopWorldId: world.id });
+      if (first) return;
+
+      const channel = await client.channels.fetch(config.worldWatchChannelId).catch(() => null);
+      if (!channel?.isTextBased()) return;
+
+      await channel.send({
+        embeds: [
+          embed(
+            'New most played world',
+            `**${String(world.title).slice(0, 200)}** by ${world.author} is now #1 with ${Number(world.plays || 0).toLocaleString()} plays.`,
+          ),
+        ],
+        components: buttonRows([linkButton('Play this world', links.world(world.id))]),
+        allowedMentions: { parse: [] },
+      });
+    } catch (err) {
+      report(client, 'warning', 'The world watcher could not read websteal', err);
+    }
+  }
+
+  tick().catch(() => {});
+  setInterval(() => tick().catch(() => {}), 10 * 60_000);
+}
+
+async function onMemberLeave(member) {
+  const config = readConfig();
+  if (!config.goodbyeChannelId) return;
+
+  const channel = await member.guild.channels.fetch(config.goodbyeChannelId).catch(() => null);
+  if (!channel?.isTextBased()) return;
+
+  const text = String(config.goodbyeMessage)
+    .replaceAll('{name}', member.displayName ?? member.user.username)
+    .replaceAll('{user}', member.user.username)
+    .replaceAll('{count}', String(member.guild.memberCount))
+    .replaceAll('{site}', `${site}/`);
+
+  await channel.send({ embeds: [embed('Someone left', text)] }).catch(() => {});
 }
 
 let lastPostAt = 0;

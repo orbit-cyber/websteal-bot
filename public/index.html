@@ -141,6 +141,26 @@
           <label><input id="moderation-links" type="checkbox" /> Remove messages containing links</label>
           <label>Blocked words <span class="hint">Separate words or phrases with commas</span><textarea id="moderation-words" rows="3" maxlength="1000"></textarea></label>
 
+          <h2>Updates</h2>
+          <label>Update notes channel
+            <select id="updates-channel"><option value="">off</option></select>
+          </label>
+          <p class="hint">When a new version arrives, the bot posts what changed there once, from CHANGELOG.md. /changelog shows the last three at any time.</p>
+
+          <h2>Goodbye</h2>
+          <label>Goodbye channel
+            <select id="goodbye-channel"><option value="">off</option></select>
+          </label>
+          <label>Goodbye message
+            <textarea id="goodbye-message" rows="2" maxlength="500"></textarea>
+          </label>
+
+          <h2>World watch</h2>
+          <label>New top world channel
+            <select id="worldwatch-channel"><option value="">off</option></select>
+          </label>
+          <p class="hint">Posts when the most played world on websteal changes. It looks every ten minutes.</p>
+
           <h2>Alerts</h2>
           <label>Maintenance alerts channel
             <select id="alerts-channel"><option value="">off</option></select>

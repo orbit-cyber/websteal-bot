@@ -169,6 +169,10 @@ export function startWeb(client) {
       alertsChannelId: text(body.alertsChannelId, 32),
       modLogChannelId: text(body.modLogChannelId, 32),
       modPanelChannelId: text(body.modPanelChannelId, 32),
+      goodbyeChannelId: text(body.goodbyeChannelId, 32),
+      goodbyeMessage: text(body.goodbyeMessage, 500) || current.goodbyeMessage,
+      worldWatchChannelId: text(body.worldWatchChannelId, 32),
+      updatesChannelId: text(body.updatesChannelId, 32),
     });
 
     // The settings are kept in the settings channel when one is set, so a

@@ -183,6 +183,10 @@ async function loadSettings() {
   $('alerts-channel').innerHTML = options(config.alertsChannelId);
   $('modlog-channel').innerHTML = options(config.modLogChannelId);
   $('modpanel-channel').innerHTML = options(config.modPanelChannelId);
+  $('updates-channel').innerHTML = options(config.updatesChannelId);
+  $('goodbye-channel').innerHTML = options(config.goodbyeChannelId);
+  $('worldwatch-channel').innerHTML = options(config.worldWatchChannelId);
+  $('goodbye-message').value = config.goodbyeMessage ?? '';
   $('automation-message').value = config.automationMessage ?? '';
   $('automation-hours').value = String(config.automationIntervalHours ?? 24);
   $('moderation-enabled').checked = !!config.moderationEnabled;
@@ -217,6 +221,10 @@ $('settings').addEventListener('submit', async (event) => {
       alertsChannelId: $('alerts-channel').value,
       modLogChannelId: $('modlog-channel').value,
       modPanelChannelId: $('modpanel-channel').value,
+      updatesChannelId: $('updates-channel').value,
+      goodbyeChannelId: $('goodbye-channel').value,
+      goodbyeMessage: $('goodbye-message').value,
+      worldWatchChannelId: $('worldwatch-channel').value,
     }),
   });
 

@@ -29,6 +29,13 @@ export const defaults = {
   modPanelChannelId: '',
   modPanelMessageId: '',
   settingsChannelId: '',
+  goodbyeChannelId: '',
+  goodbyeMessage:
+    process.env.GOODBYE_MESSAGE?.trim() || '{name} left the server. See you at {site}.',
+  worldWatchChannelId: '',
+  lastTopWorldId: '',
+  updatesChannelId: '',
+  lastAnnouncedVersion: '',
 };
 
 let cache = null;

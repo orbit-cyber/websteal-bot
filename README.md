@@ -24,6 +24,10 @@ Not affiliated with websteal — it reads the site's public API:
 | `/world <name>` | finds a world by name among the most played, with a button to play it |
 | `/random` | drops you into a random world from that list |
 | `/arcade [game]` | the seven free cabinets, or one of them |
+| `/poll` | a question with up to four choices as buttons; tap again to take a vote back |
+| `/giveaway` | a prize, a length and a number of winners; draws when the time is up |
+| `/userinfo [member]` | join date, account age, roles and top role |
+| `/changelog` | what the last three updates brought |
 | `/server` | this server: members, channels, roles, boosts, when it was made, its owner |
 | `/invite` | the bot's invite link and the dashboard address, shown only to you |
 | `/ping` | round trip, uptime, servers, gateway |
@@ -32,7 +36,10 @@ On its own it also:
 
 - welcomes new members in the channel picked on the dashboard (needs the
   Server Members intent, see below),
+- says goodbye in its own channel when someone leaves,
 - posts the leaderboard in the channel picked on the dashboard, every N hours,
+- posts when the most played world on websteal changes,
+- announces each new version in the update notes channel, once, with what changed,
 - sets its presence to “Watching websteal.top”.
 
 ## The dashboard
@@ -59,6 +66,13 @@ On its own it also:
   Mod alerts report every message moderation removes, with the author, channel,
   reason, what matched, and the text. Both are off until a channel is picked.
 - **Commands** — what the bot registers.
+
+**Update notes.** Pick a channel under **Server → Update notes channel**. `CHANGELOG.md`
+in this repository holds one entry per version, newest first. When a new version
+starts up, the bot posts that entry there once — the last announced version is
+kept with the settings, so a restart or a second deploy does not repeat it. So
+every update is announced by itself: add an entry to `CHANGELOG.md`, deploy, done.
+`/changelog` shows the last three entries on demand.
 
 The dashboard opens with a password box, and asks again every time the page is
 loaded or reloaded: the token it gets is kept in the page's memory only, never in
@@ -167,6 +181,7 @@ src/bot/index.js      login, command registration, welcome, leaderboard loop
 src/bot/alerts.js     maintenance and mod alerts
 src/bot/moderation.js the panel's buttons, forms and punishments
 src/bot/settingsSync.js  keeps the settings in a Discord channel across deploys
+src/bot/updates.js    reads CHANGELOG.md and announces a new version once
 src/bot/boards.js     how the three leaderboards read in a message
 src/bot/commands/     one file per slash command
 src/web/server.js     the dashboard's API and static files
