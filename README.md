@@ -41,7 +41,7 @@ On its own it also:
 
 - **Live** — bot state, server count, uptime, and the three websteal leaderboards.
 - **Websteal** — websteal.top in a frame, the arcade cabinets and quick links.
-- **Server** — welcome and leaderboard settings, a monthly top-game post, recurring messages, optional message moderation, and two alert channels.
+- **Server** — welcome and leaderboard settings, a monthly top-game post, recurring messages, optional message moderation, a moderation panel channel, and two alert channels.
   Saved to `data/config.json`, which the bot reads while it runs.
   The monthly post reports the current all-time leader, not plays during the month;
   websteal's public leaderboard does not provide monthly counts. It posts once per
@@ -66,6 +66,30 @@ a cookie, so a reload cannot skip it. The password is **0362**; set
 `DASHBOARD_PASSWORD` on the host to change it. Five wrong tries from one address
 wait 15 minutes.
 
+## The moderation panel
+
+Pick a channel under **Server → Moderation panel channel** and save: the bot posts
+one message there with **Warn**, **Mute**, **Kick**, **Ban** and **Settings**
+buttons, and keeps that same message on every restart.
+
+Each button opens a form asking for the member (@mention or id), the reason and
+the member's websteal handle. Mute takes minutes, ban takes days of messages to
+delete. The action is carried out in Discord straight away, the member is told by
+direct message, and the whole thing is written to the mod log channel with the
+handle and a link to that websteal profile. Warn only writes the log entry and
+tells the member.
+
+**Settings** edits message moderation from inside Discord: turn it on or off,
+remove links, set the blocked words, and set the mod log channel. Whoever uses it
+needs Manage Server; the other buttons need Time Out Members, Kick Members or Ban
+Members as appropriate, and the bot needs the same.
+
+**About websteal itself:** websteal publishes no moderation API, so the bot cannot
+suspend or ban an account there — it records the punishment against the member's
+handle and posts it to the mod log, which is what websteal staff would need to act
+on. If a moderation endpoint is ever available, set `WEBSTEAL_MOD_URL` and
+`WEBSTEAL_MOD_TOKEN` and every warn, mute, kick and ban is sent there too.
+
 ## Setup
 
 1. **Make the bot** at <https://discord.com/developers/applications> → *New
@@ -76,8 +100,9 @@ wait 15 minutes.
 4. **Invite it** to your server. Once the bot is online it knows its own id, so
    the dashboard's **Server** tab has an *Invite it to the server* button that
    asks for nothing. That link carries `bot` + `applications.commands` and the
-   permissions view channels, send messages, embed links, read history. Without a
-   running bot, make the same link on the app's *OAuth2* → *URL Generator*.
+   permissions view channels, send messages, embed links, read history, manage
+   messages, time out members, kick and ban. Without a running bot, make the same
+   link on the app's *OAuth2* → *URL Generator*.
 
 5. Put the token in `.env` (copy `.env.example`). The bot registers its
    commands in every server it is in as soon as it starts, so they appear within
@@ -137,6 +162,7 @@ src/websteal.js       websteal links, arcade list, cached API reads
 src/store.js          data/config.json (welcome and leaderboard settings)
 src/bot/index.js      login, command registration, welcome, leaderboard loop
 src/bot/alerts.js     maintenance and mod alerts
+src/bot/moderation.js the panel's buttons, forms and punishments
 src/bot/settingsSync.js  keeps the settings in a Discord channel across deploys
 src/bot/boards.js     how the three leaderboards read in a message
 src/bot/commands/     one file per slash command

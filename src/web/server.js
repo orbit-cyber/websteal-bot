@@ -8,6 +8,7 @@ import express from 'express';
 
 import { alert, field } from '../bot/alerts.js';
 import { boards } from '../bot/boards.js';
+import { ensureModPanel } from '../bot/moderation.js';
 import { pushSettings } from '../bot/settingsSync.js';
 import { readConfig, writeConfig } from '../store.js';
 import { arcadeGames, getProfile, getTop, links, site } from '../websteal.js';
@@ -96,7 +97,7 @@ export function startWeb(client) {
       site,
       // The same permissions the README asks for in the portal's URL Generator.
       invite: clientId
-        ? `https://discord.com/oauth2/authorize?client_id=${clientId}&permissions=84992&scope=bot%20applications.commands`
+        ? `https://discord.com/oauth2/authorize?client_id=${clientId}&permissions=1099511720966&scope=bot%20applications.commands`
         : null,
       boards: Object.entries(boards).map(([key, board]) => ({ key, name: board.name, blurb: board.blurb })),
       quickLinks,
@@ -167,11 +168,14 @@ export function startWeb(client) {
       moderationBlockedWords: text(body.moderationBlockedWords, 1000),
       alertsChannelId: text(body.alertsChannelId, 32),
       modLogChannelId: text(body.modLogChannelId, 32),
+      modPanelChannelId: text(body.modPanelChannelId, 32),
     });
 
-    // Kept in the settings channel when one is set, so a deploy cannot lose it.
+    // The settings are kept in the settings channel when one is set, so a
+    // deploy cannot lose them; then the moderation panel follows the channel.
     const kept = await pushSettings(client);
-    res.json({ config, kept });
+    const panel = await ensureModPanel(client);
+    res.json({ config, kept, panel });
   });
 
   // Sends one real alert, so the channels can be checked without waiting for a

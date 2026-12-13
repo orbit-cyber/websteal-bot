@@ -26,6 +26,8 @@ export const defaults = {
   moderationBlockedWords: '',
   alertsChannelId: '',
   modLogChannelId: '',
+  modPanelChannelId: '',
+  modPanelMessageId: '',
 };
 
 let cache = null;

@@ -132,6 +132,10 @@
           <label>Every (hours)<input id="automation-hours" type="number" min="1" max="720" step="1" /></label>
 
           <h2>Moderation</h2>
+          <label>Moderation panel channel
+            <select id="modpanel-channel"><option value="">off</option></select>
+          </label>
+          <p class="hint">The bot posts a message there with Warn, Mute, Kick, Ban and Settings buttons. Save after picking the channel; every punishment is written to the mod log with the member's websteal handle.</p>
           <p class="hint">Deletes matching messages from non-moderators. To use this, enable Message Content Intent in Discord’s Developer Portal and set MESSAGE_CONTENT_INTENT=true on your host. The bot needs Manage Messages permission.</p>
           <label><input id="moderation-enabled" type="checkbox" /> Turn on moderation</label>
           <label><input id="moderation-links" type="checkbox" /> Remove messages containing links</label>

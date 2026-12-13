@@ -23,5 +23,10 @@ services:
       # wipe them; the id of that channel.
       - key: SETTINGS_CHANNEL_ID
         value: ''
+      # Only for a future websteal moderation API; the panel works without it.
+      - key: WEBSTEAL_MOD_URL
+        value: ''
+      - key: WEBSTEAL_MOD_TOKEN
+        value: ''
       - key: WEBSTEAL_API
         value: https://websteal-app.onrender.com

@@ -182,6 +182,7 @@ async function loadSettings() {
   $('automation-channel').innerHTML = options(config.automationChannelId);
   $('alerts-channel').innerHTML = options(config.alertsChannelId);
   $('modlog-channel').innerHTML = options(config.modLogChannelId);
+  $('modpanel-channel').innerHTML = options(config.modPanelChannelId);
   $('automation-message').value = config.automationMessage ?? '';
   $('automation-hours').value = String(config.automationIntervalHours ?? 24);
   $('moderation-enabled').checked = !!config.moderationEnabled;
@@ -215,6 +216,7 @@ $('settings').addEventListener('submit', async (event) => {
       moderationBlockedWords: $('moderation-words').value,
       alertsChannelId: $('alerts-channel').value,
       modLogChannelId: $('modlog-channel').value,
+      modPanelChannelId: $('modpanel-channel').value,
     }),
   });
 

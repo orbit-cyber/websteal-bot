@@ -17,8 +17,8 @@ export async function execute(interaction) {
   }
 
   // The same permissions the README asks for: view channels, send messages,
-  // embed links, read message history.
-  const invite = `https://discord.com/oauth2/authorize?client_id=${clientId}&permissions=84992&scope=bot%20applications.commands`;
+  // embed links, read message history, manage messages, time out, kick and ban.
+  const invite = `https://discord.com/oauth2/authorize?client_id=${clientId}&permissions=1099511720966&scope=bot%20applications.commands`;
   const dashboard = process.env.RENDER_EXTERNAL_URL?.replace(/\/+$/, '') ?? null;
 
   const buttons = [linkButton('Add it to a server', invite)];

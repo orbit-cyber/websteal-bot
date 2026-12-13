@@ -5,6 +5,7 @@ import { getTop, links, site } from '../websteal.js';
 import { alert, field, modLog, report } from './alerts.js';
 import { boardText, boards } from './boards.js';
 import { commands } from './commands/index.js';
+import { ensureModPanel, handleModeration } from './moderation.js';
 import { pushSettings, restoreSettings, settingsPersistence } from './settingsSync.js';
 import { buttonRows, embed, linkButton } from './ui.js';
 
@@ -60,6 +61,7 @@ async function onReady(bot) {
   // The disk this container runs on may be thrown away by the next deploy, so
   // the settings the dashboard saved last time are taken back from Discord.
   await restoreSettings(bot).catch((err) => console.error(`Could not restore the settings: ${err.message}`));
+  await ensureModPanel(bot).catch((err) => console.error(`Could not post the moderation panel: ${err.message}`));
 
   try {
     await registerCommands(bot);
@@ -123,6 +125,9 @@ async function onGuildJoin(guild) {
 }
 
 async function onInteraction(interaction) {
+  // The moderation panel's buttons and its forms arrive here too.
+  if (await handleModeration(interaction)) return;
+
   if (!interaction.isChatInputCommand()) return;
 
   const command = interaction.client.commands.get(interaction.commandName);
