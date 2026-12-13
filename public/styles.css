@@ -422,3 +422,58 @@ textarea {
   color: var(--dim);
   font-size: 13px;
 }
+
+
+/* The password gate. The page holds its token in memory only, so every reload
+   starts here again. */
+.gate {
+  position: fixed;
+  inset: 0;
+  z-index: 20;
+  display: none;
+  place-items: center;
+  padding: 24px;
+  background: rgba(7, 16, 9, 0.97);
+  backdrop-filter: blur(10px);
+}
+
+.gate.is-on {
+  display: grid;
+}
+
+.gate-card {
+  width: 100%;
+  max-width: 380px;
+  display: grid;
+  gap: 10px;
+  padding: 26px;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 18px;
+}
+
+.gate-card h1 {
+  margin: 0;
+  font-size: 22px;
+  color: var(--accent);
+}
+
+.gate-card label {
+  color: var(--dim);
+  font-size: 13px;
+}
+
+.gate-card input {
+  width: 100%;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: #04100a;
+  color: var(--ink);
+  font: inherit;
+  letter-spacing: 0.3em;
+}
+
+.gate-card .btn {
+  justify-content: center;
+}

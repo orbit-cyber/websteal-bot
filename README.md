@@ -54,7 +54,11 @@ On its own it also:
   reason, what matched, and the text. Both are off until a channel is picked.
 - **Commands** — what the bot registers.
 
-Set `DASHBOARD_PASSWORD` on the host before saving settings; saving is disabled without it.
+The dashboard opens with a password box, and asks again every time the page is
+loaded or reloaded: the token it gets is kept in the page's memory only, never in
+a cookie, so a reload cannot skip it. The password is **0362**; set
+`DASHBOARD_PASSWORD` on the host to change it. Five wrong tries from one address
+wait 15 minutes.
 
 ## Setup
 

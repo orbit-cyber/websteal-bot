@@ -8,6 +8,17 @@
     <link rel="stylesheet" href="/styles.css" />
   </head>
   <body>
+    <div class="gate is-on" id="gate">
+      <form class="gate-card" id="login-form">
+        <h1>websteal bot</h1>
+        <p class="hint">The password is asked for every time this page is opened or reloaded.</p>
+        <label for="login-password">Password</label>
+        <input id="login-password" type="password" autocomplete="current-password" inputmode="numeric" />
+        <button class="btn primary" type="submit">Open the dashboard</button>
+        <p class="hint" id="login-state" role="status"></p>
+      </form>
+    </div>
+
     <header class="top">
       <div class="brand"><span class="mark"></span> websteal <span class="sep">/</span> bot</div>
       <nav class="tabs" id="tabs">
@@ -138,11 +149,6 @@
             <button class="btn" type="button" id="test-alert">Send a test alert</button>
             <span class="hint" id="test-state"></span>
           </div>
-
-          <label>
-            Dashboard password <span class="hint">Set DASHBOARD_PASSWORD on the host before saving settings</span>
-            <input id="password" type="password" autocomplete="off" />
-          </label>
 
           <button class="btn primary" type="submit">Save settings</button>
         </form>

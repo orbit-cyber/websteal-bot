@@ -12,9 +12,27 @@ const number = (value) => Number(value ?? 0).toLocaleString('en-US');
 const escape = (text) =>
   String(text ?? '').replace(/[&<>"']/g, (char) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[char]);
 
+// --- the password gate ---------------------------------------------------
+
+// Held in a variable, never in a cookie or in storage: reloading the page loses
+// it, and the dashboard asks for the password again.
+let token = null;
+
+const authHeaders = () => (token ? { 'x-dashboard-token': token } : {});
+
+function showGate() {
+  token = null;
+  $('gate').classList.add('is-on');
+  $('login-state').textContent = '';
+}
+
 async function getJson(path) {
-  const res = await fetch(path);
+  const res = await fetch(path, { headers: authHeaders() });
   const data = await res.json().catch(() => ({}));
+  if (res.status === 401) {
+    showGate();
+    throw new Error('Please log in.');
+  }
   if (!res.ok) throw new Error(data.error ?? `${path} answered ${res.status}`);
   return data;
 }
@@ -172,19 +190,16 @@ async function loadSettings() {
   $('welcome-message').value = config.welcomeMessage ?? '';
   $('leaderboard-board').value = config.leaderboardBoard ?? 'richest';
   $('leaderboard-hours').value = String(config.leaderboardIntervalHours ?? 24);
-  $('password').value = localStorage.getItem('dashboard-password') ?? '';
 }
 
 $('settings').addEventListener('submit', async (event) => {
   event.preventDefault();
 
-  const password = $('password').value;
-  localStorage.setItem('dashboard-password', password);
   $('save-state').textContent = 'saving…';
 
   const res = await fetch('/api/config', {
     method: 'POST',
-    headers: { 'content-type': 'application/json', 'x-dashboard-password': password },
+    headers: { 'content-type': 'application/json', ...authHeaders() },
     body: JSON.stringify({
       welcomeChannelId: $('welcome-channel').value,
       welcomeMessage: $('welcome-message').value,
@@ -216,7 +231,7 @@ $('settings').addEventListener('submit', async (event) => {
 $('test-alert').addEventListener('click', async () => {
   $('test-state').textContent = 'sending…';
 
-  const res = await fetch('/api/alerts/test', { method: 'POST' });
+  const res = await fetch('/api/alerts/test', { method: 'POST', headers: authHeaders() });
   const data = await res.json().catch(() => ({}));
   $('test-state').textContent = res.ok ? 'sent — look in the channel' : (data.error ?? `could not send (${res.status})`);
 });
@@ -235,4 +250,36 @@ async function start() {
   setInterval(loadTop, 60_000);
 }
 
-start();
+let opened = false;
+
+$('login-form').addEventListener('submit', async (event) => {
+  event.preventDefault();
+
+  $('login-state').textContent = 'checking…';
+
+  const res = await fetch('/api/login', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ password: $('login-password').value }),
+  });
+  const data = await res.json().catch(() => ({}));
+
+  if (!res.ok) {
+    $('login-state').textContent = data.error ?? `could not log in (${res.status})`;
+    return;
+  }
+
+  token = data.token;
+  $('login-password').value = '';
+  $('login-state').textContent = '';
+  $('gate').classList.remove('is-on');
+
+  if (opened) {
+    await loadTop();
+    return;
+  }
+  opened = true;
+  await start();
+});
+
+$('login-password').focus();

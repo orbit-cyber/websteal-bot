@@ -15,6 +15,9 @@ import { arcadeGames, getProfile, getTop, links, site } from '../websteal.js';
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const publicDir = path.join(root, 'public');
 
+// Dashboard tokens handed out by /api/login, and how long each one is good for.
+const sessions = new Map();
+
 const quickLinks = [
   { label: 'Discover', url: links.discover },
   { label: 'Rising', url: links.rising },
@@ -38,47 +41,45 @@ export function startWeb(client) {
     res.json({ ok: true, online: client.isReady() });
   });
 
-  const attempts = new Map();
-  app.get('/login', (req, res) => {
-    if (!process.env.DASHBOARD_PASSWORD || loggedIn(req)) return res.redirect('/');
-    return res.type('html').send(loginPage());
+  // The dashboard asks for the password every time it is loaded or reloaded:
+  // the page keeps the token it gets from /api/login in memory only, never in a
+  // cookie or in storage, so a reload throws it away.
+  app.use('/api', (req, res, next) => {
+    if (req.originalUrl.split('?')[0] === '/api/login') return next();
+    if (validToken(req) || validHeader(req)) return next();
+    return res.status(401).json({ error: 'Please log in.', login: true });
   });
 
-  app.post('/login', (req, res) => {
-    const password = process.env.DASHBOARD_PASSWORD;
-    if (!password) return res.redirect('/');
+  const attempts = new Map();
+
+  app.post('/api/login', (req, res) => {
     const now = Date.now();
     // Prune expired entries so the in-memory limiter does not grow forever.
     for (const [ip, entry] of attempts) {
       if (entry.expires <= now) attempts.delete(ip);
     }
+
     const entry = attempts.get(req.ip);
-    if (entry?.count >= 5) return res.status(429).type('html').send(loginPage('Too many wrong passwords. Try again in 15 minutes.'));
-    if (!safeEqual(String(req.body?.password ?? ''), password)) {
-      const count = (entry?.count ?? 0) + 1;
-      attempts.set(req.ip, { count, expires: count >= 5 ? now + 15 * 60_000 : entry?.expires ?? now + 15 * 60_000 });
-      if (count >= 5) return res.status(429).type('html').send(loginPage('Too many wrong passwords. Try again in 15 minutes.'));
-      return res.status(401).type('html').send(loginPage('Wrong password. Please try again.'));
+    if (entry?.count >= 5 && entry.expires > now) {
+      return res.status(429).json({ error: 'Too many wrong passwords. Try again in 15 minutes.' });
     }
+
+    if (!safeEqual(String(req.body?.password ?? ''), dashboardPassword())) {
+      const count = (entry?.count ?? 0) + 1;
+      attempts.set(req.ip, { count, expires: now + 15 * 60_000 });
+      if (count >= 5) return res.status(429).json({ error: 'Too many wrong passwords. Try again in 15 minutes.' });
+      return res.status(401).json({ error: 'Wrong password. Try again.' });
+    }
+
     attempts.delete(req.ip);
-    res.cookie('dashboard_session', sessionValue(password), {
-      httpOnly: true, sameSite: 'strict', secure: req.secure, maxAge: 12 * 60 * 60_000, path: '/',
-    });
-    return res.redirect('/');
+    return res.json({ token: issueToken() });
   });
 
-  app.get('/logout', (req, res) => {
-    res.clearCookie('dashboard_session', { httpOnly: true, sameSite: 'strict', secure: req.secure, path: '/' });
-    res.redirect('/login');
+  app.post('/api/logout', (req, res) => {
+    sessions.delete(req.get('x-dashboard-token') ?? '');
+    res.json({ ok: true });
   });
 
-  app.use((req, res, next) => {
-    if (!process.env.DASHBOARD_PASSWORD || loggedIn(req)) return next();
-    // Preserve the existing header-based API client for settings updates.
-    if (req.path === '/api/config' && req.method === 'POST' && validHeader(req)) return next();
-    if (req.path === '/api' || req.path.startsWith('/api/')) return res.status(401).json({ error: 'Please log in.' });
-    return res.redirect('/login');
-  });
   app.use(express.static(publicDir, { extensions: ['html'] }));
 
   app.get('/api/status', (req, res) => {
@@ -147,7 +148,7 @@ export function startWeb(client) {
     res.json({ config: readConfig() });
   });
 
-  app.post('/api/config', requirePassword, async (req, res) => {
+  app.post('/api/config', async (req, res) => {
     const body = req.body ?? {};
     const current = readConfig();
 
@@ -225,34 +226,38 @@ function safeEqual(a, b) {
   return crypto.timingSafeEqual(digest(a), digest(b));
 }
 
-function sessionValue(password) {
-  return crypto.createHmac('sha256', password).update('dashboard-session').digest('hex');
+// The password: 0362 unless the host sets DASHBOARD_PASSWORD to something else.
+function dashboardPassword() {
+  return process.env.DASHBOARD_PASSWORD?.trim() || '0362';
 }
 
-function loggedIn(req) {
-  const password = process.env.DASHBOARD_PASSWORD;
-  if (!password) return true;
-  const cookie = (req.headers.cookie ?? '').split(';').map((part) => part.trim()).find((part) => part.startsWith('dashboard_session='));
-  const value = cookie?.slice('dashboard_session='.length) ?? '';
-  return safeEqual(value, sessionValue(password));
+function issueToken() {
+  const now = Date.now();
+  for (const [token, expires] of sessions) {
+    if (expires <= now) sessions.delete(token);
+  }
+
+  const token = crypto.randomBytes(24).toString('hex');
+  sessions.set(token, now + 12 * 60 * 60_000);
+  return token;
+}
+
+// A token lives on the server and in the page's memory only, so reloading the
+// page loses it and the password is asked for again.
+function validToken(req) {
+  const token = req.get('x-dashboard-token');
+  if (!token) return false;
+
+  const expires = sessions.get(token);
+  if (!expires) return false;
+  if (expires <= Date.now()) {
+    sessions.delete(token);
+    return false;
+  }
+  return true;
 }
 
 function validHeader(req) {
-  const password = process.env.DASHBOARD_PASSWORD;
   const header = req.get('x-dashboard-password');
-  return !!password && typeof header === 'string' && safeEqual(header, password);
-}
-
-function loginPage(message = '') {
-  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Dashboard login</title><style>
-    *{box-sizing:border-box}body{margin:0;min-height:100vh;display:grid;place-items:center;background:#101914;color:#eef6ef;font:16px system-ui,sans-serif;padding:24px}main{width:100%;max-width:380px;padding:28px;background:#1b2a20;border:1px solid #344b39;border-radius:16px}h1{font-size:24px;margin:0 0 12px}p{color:#ffb1a9}label{display:block;margin:20px 0 8px}input,button{width:100%;font:inherit;border-radius:8px;padding:12px}input{background:#101914;color:white;border:1px solid #68816c}button{margin-top:16px;background:#80c88f;color:#102216;border:0;font-weight:700;cursor:pointer}
-  </style></head><body><main><h1>Dashboard login</h1>${message ? `<p role="alert">${message}</p>` : ''}<form method="post" action="/login"><label for="password">Password</label><input id="password" name="password" type="password" autocomplete="current-password" required><button type="submit">Log in</button></form></main></body></html>`;
-}
-
-function requirePassword(req, res, next) {
-  if (!process.env.DASHBOARD_PASSWORD || loggedIn(req) || validHeader(req)) {
-    next();
-    return;
-  }
-  res.status(401).json({ error: 'That dashboard password is not right.' });
+  return typeof header === 'string' && safeEqual(header, dashboardPassword());
 }
