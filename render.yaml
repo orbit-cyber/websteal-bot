@@ -11,6 +11,8 @@ services:
         sync: false
       - key: MEMBERS_INTENT
         value: 'false'
+      - key: MESSAGE_CONTENT_INTENT
+        value: 'false'
       - key: WELCOME_CHANNEL_ID
         value: ''
       - key: LEADERBOARD_CHANNEL_ID
