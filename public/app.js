@@ -162,6 +162,8 @@ async function loadSettings() {
   $('leaderboard-channel').innerHTML = options(config.leaderboardChannelId);
   $('monthly-channel').innerHTML = options(config.monthlyChannelId);
   $('automation-channel').innerHTML = options(config.automationChannelId);
+  $('alerts-channel').innerHTML = options(config.alertsChannelId);
+  $('modlog-channel').innerHTML = options(config.modLogChannelId);
   $('automation-message').value = config.automationMessage ?? '';
   $('automation-hours').value = String(config.automationIntervalHours ?? 24);
   $('moderation-enabled').checked = !!config.moderationEnabled;
@@ -196,11 +198,23 @@ $('settings').addEventListener('submit', async (event) => {
       moderationEnabled: $('moderation-enabled').checked,
       moderationBlockLinks: $('moderation-links').checked,
       moderationBlockedWords: $('moderation-words').value,
+      alertsChannelId: $('alerts-channel').value,
+      modLogChannelId: $('modlog-channel').value,
     }),
   });
 
   const data = await res.json().catch(() => ({}));
   $('save-state').textContent = res.ok ? 'saved' : (data.error ?? `could not save (${res.status})`);
+});
+
+// Posts one alert to the saved channel, so the channels can be checked without
+// waiting for something to break.
+$('test-alert').addEventListener('click', async () => {
+  $('test-state').textContent = 'sending…';
+
+  const res = await fetch('/api/alerts/test', { method: 'POST' });
+  const data = await res.json().catch(() => ({}));
+  $('test-state').textContent = res.ok ? 'sent — look in the channel' : (data.error ?? `could not send (${res.status})`);
 });
 
 async function start() {

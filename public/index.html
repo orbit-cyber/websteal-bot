@@ -126,6 +126,19 @@
           <label><input id="moderation-links" type="checkbox" /> Remove messages containing links</label>
           <label>Blocked words <span class="hint">Separate words or phrases with commas</span><textarea id="moderation-words" rows="3" maxlength="1000"></textarea></label>
 
+          <h2>Alerts</h2>
+          <label>Maintenance alerts channel
+            <select id="alerts-channel"><option value="">off</option></select>
+          </label>
+          <label>Mod alerts channel
+            <select id="modlog-channel"><option value="">off</option></select>
+          </label>
+          <p class="hint">Maintenance alerts post when the bot starts, joins a server, disconnects or reconnects, and whenever a command, a leaderboard post or a websteal read fails — each with the time, bot, servers, uptime, node version, host and the failure itself. Mod alerts post every message moderation removes, with the author, channel, reason, what matched and the text.</p>
+          <div class="row">
+            <button class="btn" type="button" id="test-alert">Send a test alert</button>
+            <span class="hint" id="test-state"></span>
+          </div>
+
           <label>
             Dashboard password <span class="hint">Set DASHBOARD_PASSWORD on the host before saving settings</span>
             <input id="password" type="password" autocomplete="off" />

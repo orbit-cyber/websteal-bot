@@ -6,6 +6,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import express from 'express';
 
+import { alert, field } from '../bot/alerts.js';
 import { boards } from '../bot/boards.js';
 import { readConfig, writeConfig } from '../store.js';
 import { arcadeGames, getProfile, getTop, links, site } from '../websteal.js';
@@ -162,9 +163,34 @@ export function startWeb(client) {
       moderationEnabled: body.moderationEnabled === true,
       moderationBlockLinks: body.moderationBlockLinks === true,
       moderationBlockedWords: text(body.moderationBlockedWords, 1000),
+      alertsChannelId: text(body.alertsChannelId, 32),
+      modLogChannelId: text(body.modLogChannelId, 32),
     });
 
     res.json({ config });
+  });
+
+  // Sends one real alert, so the channels can be checked without waiting for a
+  // disconnect or a failed command to happen.
+  app.post('/api/alerts/test', async (req, res) => {
+    if (!readConfig().alertsChannelId) {
+      res.status(400).json({ error: 'Pick a maintenance alerts channel and tap Save settings first.' });
+      return;
+    }
+
+    try {
+      const channel = await alert(
+        client,
+        'info',
+        'Test alert',
+        'Everything below is in every maintenance alert. Nothing is wrong — somebody pressed “Send a test alert”.',
+        [field('Triggered by', 'The dashboard button', false)],
+      );
+      if (!channel) throw new Error('that channel is gone, or the bot cannot post in it');
+      res.json({ sent: true });
+    } catch (err) {
+      res.status(502).json({ error: `Could not send: ${err.message}` });
+    }
   });
 
   const port = Number(process.env.PORT) || 3000;

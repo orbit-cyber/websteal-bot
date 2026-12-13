@@ -5,10 +5,13 @@ import { site } from '../websteal.js';
 
 export const accent = 0xfacc15;
 
-export function embed(title = null, description = null) {
-  const card = new EmbedBuilder().setColor(accent).setFooter({ text: 'websteal.top' });
+// The third argument is for alert cards, which carry their own colour, fields
+// and footer; every command calls this with a title and a description only.
+export function embed(title = null, description = null, options = {}) {
+  const card = new EmbedBuilder().setColor(options.color ?? accent).setFooter({ text: options.footer ?? 'websteal.top' });
   if (title) card.setTitle(String(title).slice(0, 256));
   if (description) card.setDescription(String(description).slice(0, 4000));
+  if (options.fields?.length) card.addFields(options.fields.slice(0, 25));
   return card;
 }
 

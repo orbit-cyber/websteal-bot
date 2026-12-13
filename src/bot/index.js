@@ -2,6 +2,7 @@ import { ActivityType, Client, Collection, Events, GatewayIntentBits, MessageFla
 
 import { readConfig, writeConfig } from '../store.js';
 import { getTop, links, site } from '../websteal.js';
+import { alert, field, modLog, report } from './alerts.js';
 import { boardText, boards } from './boards.js';
 import { commands } from './commands/index.js';
 import { buttonRows, embed, linkButton } from './ui.js';
@@ -20,6 +21,23 @@ export function startBot() {
   client.on(Events.GuildMemberAdd, (member) => onMemberJoin(member));
   client.on(Events.GuildCreate, (guild) => onGuildJoin(guild));
   client.on(Events.MessageCreate, (message) => moderateMessage(message));
+
+  // Maintenance: anything that takes the bot off Discord, or breaks a call, is
+  // reported to the alerts channel when one is picked on the dashboard.
+  client.on(Events.ShardDisconnect, (event, shardId) =>
+    alert(
+      client,
+      'warning',
+      'Disconnected from Discord',
+      `Close code ${event.code}${event.reason ? ` — ${event.reason}` : ''}. It reconnects on its own.`,
+      [field('Shard', shardId)],
+    ).catch(() => {}),
+  );
+  client.on(Events.ShardReconnect, (shardId) =>
+    alert(client, 'info', 'Back on Discord', 'The gateway reconnected.', [field('Shard', shardId)]).catch(() => {}),
+  );
+  client.on(Events.ShardError, (err, shardId) => report(client, 'error', 'Gateway error', err, [field('Shard', shardId)]));
+  client.on(Events.Error, (err) => report(client, 'error', 'Bot error', err));
 
   const token = process.env.DISCORD_TOKEN?.trim();
   if (!token) {
@@ -42,7 +60,13 @@ async function onReady(bot) {
     await registerCommands(bot);
   } catch (err) {
     console.error(`Could not register the slash commands: ${err.message}`);
+    await alert(bot, 'error', 'Commands not registered', err.message, [field('Details', String(err.stack ?? ''), false)]);
   }
+
+  await alert(bot, 'info', 'Bot online', `Signed in as **${bot.user.tag}**.`, [
+    field('Commands', bot.commands.size),
+    field('Guilds', [...bot.guilds.cache.values()].map((guild) => guild.name).join(', ').slice(0, 1000) || 'none yet'),
+  ]);
 
   startLeaderboardLoop(bot);
   startAutomationLoop(bot);
@@ -74,8 +98,12 @@ async function onGuildJoin(guild) {
   try {
     await client.application.commands.set(commands.map((command) => command.data.toJSON()), guild.id);
     console.log(`Invited to ${guild.name} — registered ${commands.length} commands there`);
+    await alert(client, 'info', 'Joined a server', `Now in **${guild.name}** with ${guild.memberCount} member(s).`, [
+      field('Server', `${guild.name} (${guild.id})`),
+    ]);
   } catch (err) {
     console.error(`Could not register commands in ${guild.name}: ${err.message}`);
+    report(client, 'error', `Could not register commands in ${guild.name}`, err);
   }
 }
 
@@ -89,6 +117,11 @@ async function onInteraction(interaction) {
     await command.execute(interaction);
   } catch (err) {
     console.error(`/${interaction.commandName} failed:`, err);
+    report(interaction.client, 'error', `/${interaction.commandName} failed`, err, [
+      field('Command', `/${interaction.commandName}`),
+      field('User', `${interaction.user.tag} (${interaction.user.id})`),
+      field('Server', interaction.guild ? `${interaction.guild.name} (${interaction.guild.id})` : 'a direct message', false),
+    ]);
 
     const notice = {
       content: 'websteal did not answer — try that again in a moment.',
@@ -130,6 +163,7 @@ function startLeaderboardLoop(client) {
       await postLeaderboard(client, config);
     } catch (err) {
       console.error(`Could not post the leaderboard: ${err.message}`);
+      report(client, 'warning', 'Leaderboard post failed', err, [field('Channel', config.leaderboardChannelId)]);
     }
   }, 60_000);
 }
@@ -147,18 +181,36 @@ async function postLeaderboard(client, config) {
   });
 }
 
-
 async function moderateMessage(message) {
   if (!message.guild || message.author.bot || message.member?.permissions.has(PermissionFlagsBits.ManageMessages)) return;
   const configuredGuild = message.client.guilds.cache.get(process.env.GUILD_ID?.trim() ?? '') ?? message.client.guilds.cache.first();
   if (message.guild.id !== configuredGuild?.id) return;
   const config = readConfig();
   if (!config.moderationEnabled || process.env.MESSAGE_CONTENT_INTENT !== 'true') return;
+
   const content = message.content.toLowerCase();
   const words = String(config.moderationBlockedWords || '').split(',').map((word) => word.trim().toLowerCase()).filter(Boolean);
-  const hasLink = config.moderationBlockLinks && /(?:https?:\/\/|www\.)\S+/i.test(content);
-  if (!hasLink && !words.some((word) => content.includes(word))) return;
-  await message.delete().catch((err) => console.error(`Could not moderate a message: ${err.message}`));
+  const link = content.match(/(?:https?:\/\/|www\.)\S+/i)?.[0];
+  const word = words.find((entry) => content.includes(entry));
+  const hasLink = config.moderationBlockLinks && !!link;
+  if (!hasLink && !word) return;
+
+  try {
+    await message.delete();
+  } catch (err) {
+    console.error(`Could not moderate a message: ${err.message}`);
+    report(message.client, 'warning', 'Moderation could not remove a message', err, [
+      field('Author', `${message.author.tag} (${message.author.id})`),
+      field('Channel', message.channel?.name ? `#${message.channel.name}` : 'unknown', false),
+    ]);
+    return;
+  }
+
+  await modLog(message.client, {
+    message,
+    reason: hasLink && word ? 'A link and a blocked phrase' : hasLink ? 'A link' : 'A blocked phrase',
+    matched: word ? `“${word}”` : link,
+  });
 }
 
 function startAutomationLoop(client) {
@@ -175,13 +227,16 @@ function startAutomationLoop(client) {
           const world = (await getTop()).worlds[0];
           if (channel?.isTextBased() && world) {
             await channel.send({
-              embeds: [embed('websteal · Top game this month', `Currently #1 on the all-time leaderboard: **${String(world.title).slice(0, 200)}** · ${Number(world.plays || 0).toLocaleString()} total plays`) ],
+              embeds: [embed('websteal · Top game this month', `Currently #1 on the all-time leaderboard: **${String(world.title).slice(0, 200)}** · ${Number(world.plays || 0).toLocaleString()} total plays`)],
               components: buttonRows([linkButton('Play this world', links.world(world.id))]),
               allowedMentions: { parse: [] },
             });
             writeConfig({ lastMonthlyPost: month });
           }
-        } catch (err) { console.error(`Could not post the monthly game: ${err.message}`); }
+        } catch (err) {
+          console.error(`Could not post the monthly game: ${err.message}`);
+          report(client, 'warning', 'Monthly game post failed', err, [field('Channel', config.monthlyChannelId)]);
+        }
       }
       if (config.automationChannelId && config.automationMessage && Date.now() - (Number(config.lastAutomationPost) || 0) >= (Number(config.automationIntervalHours) || 24) * 3_600_000) {
         try {
@@ -190,9 +245,14 @@ function startAutomationLoop(client) {
             await channel.send({ content: config.automationMessage, allowedMentions: { parse: [] } });
             writeConfig({ lastAutomationPost: Date.now() });
           }
-        } catch (err) { console.error(`Could not post the automatic message: ${err.message}`); }
+        } catch (err) {
+          console.error(`Could not post the automatic message: ${err.message}`);
+          report(client, 'warning', 'Automatic message failed', err, [field('Channel', config.automationChannelId)]);
+        }
       }
-    } finally { running = false; }
+    } finally {
+      running = false;
+    }
   }
   tick().catch((err) => console.error(`Automation failed: ${err.message}`));
   setInterval(() => tick().catch((err) => console.error(`Automation failed: ${err.message}`)), 60_000);

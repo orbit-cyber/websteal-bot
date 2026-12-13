@@ -24,6 +24,8 @@ export const defaults = {
   moderationEnabled: false,
   moderationBlockLinks: false,
   moderationBlockedWords: '',
+  alertsChannelId: '',
+  modLogChannelId: '',
 };
 
 let cache = null;
