@@ -25,7 +25,6 @@ const quickLinks = [
 
 export function startWeb(client) {
   const app = express();
-  const clientId = process.env.DISCORD_CLIENT_ID?.trim();
 
   app.use(express.json({ limit: '16kb' }));
   app.use(express.static(publicDir, { extensions: ['html'] }));
@@ -37,6 +36,10 @@ export function startWeb(client) {
 
   app.get('/api/status', (req, res) => {
     const user = client.user;
+    // Once it is logged in, the bot knows its own application id, so the invite
+    // link needs nothing typed in anywhere.
+    const clientId = client.application?.id ?? user?.id ?? process.env.DISCORD_CLIENT_ID?.trim();
+
     res.json({
       online: client.isReady(),
       bot: user ? { tag: user.tag, avatar: user.displayAvatarURL({ size: 128 }) } : null,

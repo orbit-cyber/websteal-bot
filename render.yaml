@@ -6,11 +6,8 @@ services:
     dockerfilePath: ./Dockerfile
     healthCheckPath: /healthz
     envVars:
+      # The only thing to type in: the bot's token from Discord.
       - key: DISCORD_TOKEN
-        sync: false
-      - key: DISCORD_CLIENT_ID
-        sync: false
-      - key: GUILD_ID
         sync: false
       - key: MEMBERS_INTENT
         value: 'false'

@@ -3,6 +3,10 @@
 A Discord bot for the websteal server, plus a web dashboard at the root of the
 same process. Worlds, players and leaderboards come live from **websteal.top**.
 
+**New here, or setting it up on a phone?** Read
+[START-HERE.md](START-HERE.md) first: the same steps as below, in plain words,
+with what to tap and what you should see.
+
 Not affiliated with websteal — it reads the site's public API:
 `/api/top` (richest, longest, most played worlds) and `/api/profile/<handle>`.
 
@@ -44,17 +48,11 @@ Set `DASHBOARD_PASSWORD` on the host to make saving settings ask for a password.
 2. On the *Bot* page, tick **Server Members Intent** if you want welcome
    messages, and set `MEMBERS_INTENT=true` when you do.
 3. Copy the *Application ID* from *General Information* for the invite below.
-4. **Invite it** to your server. The short way — replace the id with your
-   Application ID (permissions: view channels, send messages, embed links):
-
-   ```
-   https://discord.com/oauth2/authorize?client_id=YOUR_CLIENT_ID&permissions=84992&scope=bot%20applications.commands
-   ```
-
-   The long way: on the app's *OAuth2* → *URL Generator*, tick `bot` and
-   `applications.commands`, then View Channels, Send Messages, Embed Links and
-   Read Message History, and open the link it makes. It should then show in your
-   server's member list as offline, which is right until it is hosted.
+4. **Invite it** to your server. Once the bot is online it knows its own id, so
+   the dashboard's **Server** tab has an *Invite it to the server* button that
+   asks for nothing. That link carries `bot` + `applications.commands` and the
+   permissions view channels, send messages, embed links, read history. Without a
+   running bot, make the same link on the app's *OAuth2* → *URL Generator*.
 
 5. Put the token in `.env` (copy `.env.example`). The bot registers its
    commands in every server it is in as soon as it starts, so they appear within
@@ -80,9 +78,8 @@ Private is fine.
 
 1. Push the repository to GitHub.
 2. On <https://dashboard.render.com> → *New* → *Blueprint* → pick the repository.
-   `render.yaml` is read, and Render asks for three values:
-   `DISCORD_TOKEN`, `DISCORD_CLIENT_ID` and `GUILD_ID` (the rest are in the
-   service's *Environment* tab whenever you want them).
+   `render.yaml` is read, and Render asks for one value: `DISCORD_TOKEN`, the
+   only secret here. Everything else is in the *Environment* tab if you want it.
 3. Save it and wait for the first build — a couple of minutes.
 4. Open the address Render gives the service: that is the dashboard. Its pill
    should read `online · 1 server`.
@@ -106,6 +103,7 @@ right-click the channel → Copy Channel ID.
 
 ```
 src/index.js          starts the bot and the dashboard in one process
+START-HERE.md         the setup in plain words, for a phone
 src/websteal.js       websteal links, arcade list, cached API reads
 src/store.js          data/config.json (welcome and leaderboard settings)
 src/bot/index.js      login, command registration, welcome, leaderboard loop
