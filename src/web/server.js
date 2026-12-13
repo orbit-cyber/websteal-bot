@@ -8,6 +8,7 @@ import express from 'express';
 
 import { alert, field } from '../bot/alerts.js';
 import { boards } from '../bot/boards.js';
+import { pushSettings } from '../bot/settingsSync.js';
 import { readConfig, writeConfig } from '../store.js';
 import { arcadeGames, getProfile, getTop, links, site } from '../websteal.js';
 
@@ -146,7 +147,7 @@ export function startWeb(client) {
     res.json({ config: readConfig() });
   });
 
-  app.post('/api/config', requirePassword, (req, res) => {
+  app.post('/api/config', requirePassword, async (req, res) => {
     const body = req.body ?? {};
     const current = readConfig();
 
@@ -167,7 +168,9 @@ export function startWeb(client) {
       modLogChannelId: text(body.modLogChannelId, 32),
     });
 
-    res.json({ config });
+    // Kept in the settings channel when one is set, so a deploy cannot lose it.
+    const kept = await pushSettings(client);
+    res.json({ config, kept });
   });
 
   // Sends one real alert, so the channels can be checked without waiting for a

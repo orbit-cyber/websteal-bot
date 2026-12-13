@@ -41,7 +41,8 @@ On its own it also:
   websteal's public leaderboard does not provide monthly counts. It posts once per
   UTC calendar month when the bot is online. Recurring messages post when enabled
   and then at the selected interval. On a host with temporary storage, settings
-  and posting history are lost on restart; use persistent storage to keep them.
+  and posting history are lost on restart; set `SETTINGS_CHANNEL_ID` (below) to stop
+  that happening.
   To moderate links or blocked phrases, enable Message Content Intent in the
   Discord Developer Portal, set `MESSAGE_CONTENT_INTENT=true` on the host, and
   grant the bot Manage Messages. Moderators with Manage Messages are exempt.
@@ -106,9 +107,13 @@ Two things worth knowing on the free plan:
   it stays awake by itself. Nothing to set up; if it still sleeps, a paid
   instance ($7 a month, Starter) is the other way.
 - **Its disk is temporary.** Settings saved on the dashboard are written to
-  `data/config.json` and lost when Render restarts the service. Set
-  `WELCOME_CHANNEL_ID`, `LEADERBOARD_CHANNEL_ID` and `WELCOME_MESSAGE` as
-  environment variables to keep them, or add a disk.
+  `data/config.json`, and the next deploy or restart throws that file away — which
+  is why they used to disappear every time. To keep them: make a private channel
+  (say `#bot-settings`) that only the bot and your moderators can see, copy its
+  id, and set `SETTINGS_CHANNEL_ID` to it in Render's *Environment* tab. The bot
+  then keeps every setting in one message there, edits it when you save, and
+  reads it back the moment it starts, so a deploy changes nothing. The dashboard
+  says `saved and kept` once that is on; before it is, it warns on each save.
 
 A channel id comes from Discord with Developer Mode on (Settings → Advanced):
 right-click the channel → Copy Channel ID.
@@ -121,6 +126,8 @@ START-HERE.md         the setup in plain words, for a phone
 src/websteal.js       websteal links, arcade list, cached API reads
 src/store.js          data/config.json (welcome and leaderboard settings)
 src/bot/index.js      login, command registration, welcome, leaderboard loop
+src/bot/alerts.js     maintenance and mod alerts
+src/bot/settingsSync.js  keeps the settings in a Discord channel across deploys
 src/bot/boards.js     how the three leaderboards read in a message
 src/bot/commands/     one file per slash command
 src/web/server.js     the dashboard's API and static files

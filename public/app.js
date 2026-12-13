@@ -204,7 +204,11 @@ $('settings').addEventListener('submit', async (event) => {
   });
 
   const data = await res.json().catch(() => ({}));
-  $('save-state').textContent = res.ok ? 'saved' : (data.error ?? `could not save (${res.status})`);
+  $('save-state').textContent = !res.ok
+    ? (data.error ?? `could not save (${res.status})`)
+    : data.kept
+      ? 'saved and kept'
+      : 'saved — lost on restart until SETTINGS_CHANNEL_ID is set';
 });
 
 // Posts one alert to the saved channel, so the channels can be checked without

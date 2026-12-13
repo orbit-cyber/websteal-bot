@@ -41,9 +41,36 @@ export function readConfig() {
   return cache;
 }
 
-export function writeConfig(patch) {
-  cache = { ...readConfig(), ...patch };
+function save() {
   fs.mkdirSync(path.dirname(file), { recursive: true });
   fs.writeFileSync(file, `${JSON.stringify(cache, null, 2)}\n`);
+}
+
+export function writeConfig(patch) {
+  cache = { ...readConfig(), ...patch };
+  save();
   return cache;
+}
+
+// Hosts that throw the disk away on every deploy (Render's free plan) keep the
+// settings in a Discord channel instead; see src/bot/settingsSync.js. There the
+// file is only a cache, and these two functions move the settings in and out.
+export function configJson() {
+  return JSON.stringify(readConfig());
+}
+
+export function adoptConfig(kept) {
+  cache = { ...defaults, ...kept };
+  save();
+  return cache;
+}
+
+// Whether this container had settings of its own before it started. A fresh
+// deploy has none, so the settings kept in Discord are the ones that count.
+export function hasSavedFile() {
+  try {
+    return fs.statSync(file).size > 2;
+  } catch {
+    return false;
+  }
 }

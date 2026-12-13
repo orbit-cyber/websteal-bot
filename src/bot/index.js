@@ -5,6 +5,7 @@ import { getTop, links, site } from '../websteal.js';
 import { alert, field, modLog, report } from './alerts.js';
 import { boardText, boards } from './boards.js';
 import { commands } from './commands/index.js';
+import { pushSettings, restoreSettings, settingsPersistence } from './settingsSync.js';
 import { buttonRows, embed, linkButton } from './ui.js';
 
 export function startBot() {
@@ -56,6 +57,10 @@ async function onReady(bot) {
     activities: [{ name: 'websteal.top', type: ActivityType.Watching }],
   });
 
+  // The disk this container runs on may be thrown away by the next deploy, so
+  // the settings the dashboard saved last time are taken back from Discord.
+  await restoreSettings(bot).catch((err) => console.error(`Could not restore the settings: ${err.message}`));
+
   try {
     await registerCommands(bot);
   } catch (err) {
@@ -66,7 +71,17 @@ async function onReady(bot) {
   await alert(bot, 'info', 'Bot online', `Signed in as **${bot.user.tag}**.`, [
     field('Commands', bot.commands.size),
     field('Guilds', [...bot.guilds.cache.values()].map((guild) => guild.name).join(', ').slice(0, 1000) || 'none yet'),
+    field('Settings kept', settingsPersistence() === 'channel' ? 'in the settings channel' : 'nowhere — set SETTINGS_CHANNEL_ID', false),
   ]);
+
+  if (settingsPersistence() === 'none') {
+    await alert(
+      bot,
+      'warning',
+      'Settings are lost on the next deploy',
+      'This host throws its disk away when it deploys or restarts, and the dashboard’s settings go with it. Make a private channel for the bot, copy its id, and set SETTINGS_CHANNEL_ID to that id on the host: from then on the bot keeps every setting in one message there and reads it back when it starts.',
+    ).catch(() => {});
+  }
 
   startLeaderboardLoop(bot);
   startAutomationLoop(bot);
@@ -232,6 +247,7 @@ function startAutomationLoop(client) {
               allowedMentions: { parse: [] },
             });
             writeConfig({ lastMonthlyPost: month });
+            pushSettings(client).catch(() => {});
           }
         } catch (err) {
           console.error(`Could not post the monthly game: ${err.message}`);
@@ -244,6 +260,7 @@ function startAutomationLoop(client) {
           if (channel?.isTextBased()) {
             await channel.send({ content: config.automationMessage, allowedMentions: { parse: [] } });
             writeConfig({ lastAutomationPost: Date.now() });
+            pushSettings(client).catch(() => {});
           }
         } catch (err) {
           console.error(`Could not post the automatic message: ${err.message}`);
