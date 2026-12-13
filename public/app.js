@@ -115,6 +115,12 @@ async function loadStatus() {
   $('stat-guilds').textContent = String(status.guilds);
   $('stat-uptime').textContent = shortTime(status.uptimeSeconds);
 
+  if (status.invite) {
+    $('invite').href = status.invite;
+    $('invite').hidden = false;
+    $('invite-hint').textContent = 'Not in the server yet? Open this, pick the server, and the commands appear once the bot is online.';
+  }
+
   $('leaderboard-board').innerHTML = (status.boards ?? [])
     .map((board) => `<option value="${board.key}">${escape(board.name)} — ${escape(board.blurb)}</option>`)
     .join('');

@@ -25,11 +25,12 @@ const quickLinks = [
 
 export function startWeb(client) {
   const app = express();
+  const clientId = process.env.DISCORD_CLIENT_ID?.trim();
 
   app.use(express.json({ limit: '16kb' }));
   app.use(express.static(publicDir, { extensions: ['html'] }));
 
-  // Render's health check, and what a cron can ping to keep a free plan awake.
+  // Render's health check, and what a free plan asks itself to stay awake.
   app.get('/healthz', (req, res) => {
     res.json({ ok: true, online: client.isReady() });
   });
@@ -42,6 +43,10 @@ export function startWeb(client) {
       guilds: client.guilds.cache.size,
       uptimeSeconds: Math.round(process.uptime()),
       site,
+      // The same permissions the README asks for in the portal's URL Generator.
+      invite: clientId
+        ? `https://discord.com/oauth2/authorize?client_id=${clientId}&permissions=84992&scope=bot%20applications.commands`
+        : null,
       boards: Object.entries(boards).map(([key, board]) => ({ key, name: board.name, blurb: board.blurb })),
       quickLinks,
       arcade: arcadeGames.map((game) => ({ ...game, url: links.game(game.key) })),
