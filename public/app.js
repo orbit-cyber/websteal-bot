@@ -225,7 +225,7 @@ $('settings').addEventListener('submit', async (event) => {
     ? (data.error ?? `could not save (${res.status})`)
     : data.kept
       ? 'saved and kept'
-      : 'saved — lost on restart until SETTINGS_CHANNEL_ID is set';
+      : 'saved, but the bot could not write it to Discord — it may not survive a restart';
 });
 
 // Posts one alert to the saved channel, so the channels can be checked without

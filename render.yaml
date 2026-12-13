@@ -19,8 +19,8 @@ services:
         value: ''
       - key: DASHBOARD_PASSWORD
         value: ''
-      # A private channel where the bot keeps the settings, so a deploy cannot
-      # wipe them; the id of that channel.
+      # Optional: the channel that keeps the settings. The bot finds its own
+      # settings message, so this is only to choose the channel yourself.
       - key: SETTINGS_CHANNEL_ID
         value: ''
       # Only for a future websteal moderation API; the panel works without it.

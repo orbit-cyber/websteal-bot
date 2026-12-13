@@ -28,6 +28,7 @@ export const defaults = {
   modLogChannelId: '',
   modPanelChannelId: '',
   modPanelMessageId: '',
+  settingsChannelId: '',
 };
 
 let cache = null;

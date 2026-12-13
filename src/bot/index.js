@@ -6,7 +6,7 @@ import { alert, field, modLog, report } from './alerts.js';
 import { boardText, boards } from './boards.js';
 import { commands } from './commands/index.js';
 import { ensureModPanel, handleModeration } from './moderation.js';
-import { pushSettings, restoreSettings, settingsPersistence } from './settingsSync.js';
+import { pushSettings, restoreSettings, settingsNote } from './settingsSync.js';
 import { buttonRows, embed, linkButton } from './ui.js';
 
 export function startBot() {
@@ -73,17 +73,8 @@ async function onReady(bot) {
   await alert(bot, 'info', 'Bot online', `Signed in as **${bot.user.tag}**.`, [
     field('Commands', bot.commands.size),
     field('Guilds', [...bot.guilds.cache.values()].map((guild) => guild.name).join(', ').slice(0, 1000) || 'none yet'),
-    field('Settings kept', settingsPersistence() === 'channel' ? 'in the settings channel' : 'nowhere — set SETTINGS_CHANNEL_ID', false),
+    field('Settings', settingsNote(), false),
   ]);
-
-  if (settingsPersistence() === 'none') {
-    await alert(
-      bot,
-      'warning',
-      'Settings are lost on the next deploy',
-      'This host throws its disk away when it deploys or restarts, and the dashboard’s settings go with it. Make a private channel for the bot, copy its id, and set SETTINGS_CHANNEL_ID to that id on the host: from then on the bot keeps every setting in one message there and reads it back when it starts.',
-    ).catch(() => {});
-  }
 
   startLeaderboardLoop(bot);
   startAutomationLoop(bot);

@@ -142,13 +142,16 @@ Two things worth knowing on the free plan:
   it stays awake by itself. Nothing to set up; if it still sleeps, a paid
   instance ($7 a month, Starter) is the other way.
 - **Its disk is temporary.** Settings saved on the dashboard are written to
-  `data/config.json`, and the next deploy or restart throws that file away — which
-  is why they used to disappear every time. To keep them: make a private channel
-  (say `#bot-settings`) that only the bot and your moderators can see, copy its
-  id, and set `SETTINGS_CHANNEL_ID` to it in Render's *Environment* tab. The bot
-  then keeps every setting in one message there, edits it when you save, and
-  reads it back the moment it starts, so a deploy changes nothing. The dashboard
-  says `saved and kept` once that is on; before it is, it warns on each save.
+  `data/config.json`, and the next deploy or restart throws that file away. So the
+  bot also keeps the whole configuration in one message of its own in Discord and
+  reads it back the moment it starts: it looks for that message in the channels it
+  can read, and writes it on the first save when there is none yet. That means a
+  deploy changes nothing, with nothing to set up. `SETTINGS_CHANNEL_ID` is only for
+  choosing the channel yourself — use a private one (say `#bot-settings`) that only
+  the bot and your moderators can see; otherwise the bot prefers a channel named
+  like `#mod-log`, `#bot-settings` or `#staff`, and falls back to the first channel
+  it may post in. The dashboard says `saved and kept` when the settings reached
+  Discord.
 
 A channel id comes from Discord with Developer Mode on (Settings → Advanced):
 right-click the channel → Copy Channel ID.

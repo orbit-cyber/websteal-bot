@@ -15,7 +15,7 @@ import {
 } from 'discord.js';
 
 import { readConfig, writeConfig } from '../store.js';
-import { settingsPersistence, pushSettings } from './settingsSync.js';
+import { settingsNote, pushSettings } from './settingsSync.js';
 import { stamp } from './alerts.js';
 import { clip, embed, linkButton, buttonRows } from './ui.js';
 import { links } from '../websteal.js';
@@ -228,15 +228,15 @@ async function submitForm(interaction, action) {
       modLogChannelId: interaction.fields.getTextInputValue('log').trim().slice(0, 32) || config.modLogChannelId,
     });
 
-    const kept = await pushSettings(interaction.client);
+    const saved = await pushSettings(interaction.client);
 
     await interaction.editReply({
       content: [
         `Moderation is **${next.moderationEnabled ? 'on' : 'off'}**; links are **${next.moderationBlockLinks ? 'removed' : 'left alone'}**.`,
         `Blocked words: ${next.moderationBlockedWords.trim() ? next.moderationBlockedWords.trim() : '_none_'}`,
         `Mod log channel: ${next.modLogChannelId ? `<#${next.modLogChannelId}>` : '_not set_'}`,
-        settingsPersistence() === 'channel' ? '' : 'This host forgets settings on restart: set SETTINGS_CHANNEL_ID.',
-      ].filter(Boolean).join('\n'),
+        saved ? `Settings ${settingsNote()}.` : 'Saved here, but they could not be written to Discord, so a restart may lose them.',
+      ].join('\n'),
     });
     return;
   }
