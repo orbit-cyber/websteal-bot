@@ -110,7 +110,21 @@ export function startWeb(client) {
   const port = Number(process.env.PORT) || 3000;
   app.listen(port, () => console.log(`Dashboard on http://localhost:${port}`));
 
+  keepAwake();
   return app;
+}
+
+// Render's free plan stops a service after 15 minutes with no traffic, and the
+// bot stops with it. Render gives the service its own address, so it can ask
+// itself for the health page often enough to stay awake.
+function keepAwake() {
+  const address = process.env.RENDER_EXTERNAL_URL?.replace(/\/+$/, '');
+  if (!address) return;
+
+  console.log(`Keeping ${address} awake every 10 minutes`);
+  setInterval(() => {
+    fetch(`${address}/healthz`).catch(() => {});
+  }, 10 * 60_000).unref();
 }
 
 function text(value, max) {

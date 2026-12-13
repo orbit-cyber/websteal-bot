@@ -88,9 +88,10 @@ Private is fine.
 Two things worth knowing on the free plan:
 
 - **It sleeps.** A free service stops after 15 minutes with no traffic, and the
-  bot goes offline with it. Ping `https://your-service.onrender.com/healthz`
-  every 10 minutes from a free cron such as <https://cron-job.org> to keep it
-  awake, or take a paid instance ($7 a month, Starter).
+  bot goes offline with it. On Render the service knows its own address
+  (`RENDER_EXTERNAL_URL`) and asks itself for `/healthz` every 10 minutes, so
+  it stays awake by itself. Nothing to set up; if it still sleeps, a paid
+  instance ($7 a month, Starter) is the other way.
 - **Its disk is temporary.** Settings saved on the dashboard are written to
   `data/config.json` and lost when Render restarts the service. Set
   `WELCOME_CHANNEL_ID`, `LEADERBOARD_CHANNEL_ID` and `WELCOME_MESSAGE` as
