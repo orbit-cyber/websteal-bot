@@ -17,6 +17,7 @@ export function startBot() {
   client.once(Events.ClientReady, (bot) => onReady(bot));
   client.on(Events.InteractionCreate, (interaction) => onInteraction(interaction));
   client.on(Events.GuildMemberAdd, (member) => onMemberJoin(member));
+  client.on(Events.GuildCreate, (guild) => onGuildJoin(guild));
 
   const token = process.env.DISCORD_TOKEN?.trim();
   if (!token) {
@@ -44,18 +45,35 @@ async function onReady(bot) {
   startLeaderboardLoop(bot);
 }
 
+// A server's own commands show at once, where global ones can take an hour, so
+// the bot registers in the servers it is in. GUILD_ID is only a fallback for a
+// server whose commands should exist before the bot is invited there.
 async function registerCommands(bot) {
   const body = commands.map((command) => command.data.toJSON());
-  const guildId = process.env.GUILD_ID?.trim();
+  const guildIds = [...new Set([process.env.GUILD_ID?.trim(), ...bot.guilds.cache.keys()].filter(Boolean))];
 
-  if (guildId) {
-    await bot.application.commands.set(body, guildId);
-    console.log(`Registered ${body.length} commands in ${guildId}`);
+  if (!guildIds.length) {
+    await bot.application.commands.set(body);
+    console.log(`Registered ${body.length} commands globally — they can take an hour to appear`);
     return;
   }
 
-  await bot.application.commands.set(body);
-  console.log(`Registered ${body.length} commands globally — they can take an hour to appear`);
+  for (const guildId of guildIds) {
+    await bot.application.commands.set(body, guildId);
+    console.log(`Registered ${body.length} commands in ${guildId}`);
+  }
+}
+
+async function onGuildJoin(guild) {
+  const client = guild.client;
+  if (!client.isReady()) return;
+
+  try {
+    await client.application.commands.set(commands.map((command) => command.data.toJSON()), guild.id);
+    console.log(`Invited to ${guild.name} — registered ${commands.length} commands there`);
+  } catch (err) {
+    console.error(`Could not register commands in ${guild.name}: ${err.message}`);
+  }
 }
 
 async function onInteraction(interaction) {

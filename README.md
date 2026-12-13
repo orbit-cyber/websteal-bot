@@ -56,8 +56,10 @@ Set `DASHBOARD_PASSWORD` on the host to make saving settings ask for a password.
    Read Message History, and open the link it makes. It should then show in your
    server's member list as offline, which is right until it is hosted.
 
-5. Put the token in `.env` (copy `.env.example`), and your server's id in
-   `GUILD_ID` so commands appear at once instead of within an hour.
+5. Put the token in `.env` (copy `.env.example`). The bot registers its
+   commands in every server it is in as soon as it starts, so they appear within
+   seconds of it coming online; `GUILD_ID` is only needed when a server's commands
+   should be there before the bot is invited.
 
 6. Run it:
 
