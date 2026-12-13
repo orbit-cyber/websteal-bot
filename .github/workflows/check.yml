@@ -24,9 +24,14 @@ jobs:
             sleep 1
           done
           echo
-          curl -fsS http://localhost:8080/api/status
+          echo "without a password: $(curl -s -o /dev/null -w '%{http_code}' http://localhost:8080/api/status) (401 is right)"
+          token=$(curl -fsS -X POST http://localhost:8080/api/login \
+            -H 'content-type: application/json' -d '{"password":"0362"}' \
+            | sed -n 's/.*"token":"\([^"]*\)".*/\1/p')
+          test -n "$token"
+          curl -fsS -H "x-dashboard-token: $token" http://localhost:8080/api/status
           echo
-          curl -fsS http://localhost:8080/api/top | head -c 300
+          curl -fsS -H "x-dashboard-token: $token" http://localhost:8080/api/top | head -c 300
           echo
           curl -fsS http://localhost:8080/ | grep -c 'websteal bot'
 
