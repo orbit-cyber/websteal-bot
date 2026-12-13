@@ -35,11 +35,19 @@ On its own it also:
 
 - **Live** — bot state, server count, uptime, and the three websteal leaderboards.
 - **Websteal** — websteal.top in a frame, the arcade cabinets and quick links.
-- **Server** — welcome channel and message, leaderboard channel, board and interval.
+- **Server** — welcome and leaderboard settings, a monthly top-game post, recurring messages and optional message moderation.
   Saved to `data/config.json`, which the bot reads while it runs.
+  The monthly post reports the current all-time leader, not plays during the month;
+  websteal's public leaderboard does not provide monthly counts. It posts once per
+  UTC calendar month when the bot is online. Recurring messages post when enabled
+  and then at the selected interval. On a host with temporary storage, settings
+  and posting history are lost on restart; use persistent storage to keep them.
+  To moderate links or blocked phrases, enable Message Content Intent in the
+  Discord Developer Portal, set `MESSAGE_CONTENT_INTENT=true` on the host, and
+  grant the bot Manage Messages. Moderators with Manage Messages are exempt.
 - **Commands** — what the bot registers.
 
-Set `DASHBOARD_PASSWORD` on the host to make saving settings ask for a password.
+Set `DASHBOARD_PASSWORD` on the host before saving settings; saving is disabled without it.
 
 ## Setup
 

@@ -160,6 +160,13 @@ async function loadSettings() {
 
   $('welcome-channel').innerHTML = options(config.welcomeChannelId);
   $('leaderboard-channel').innerHTML = options(config.leaderboardChannelId);
+  $('monthly-channel').innerHTML = options(config.monthlyChannelId);
+  $('automation-channel').innerHTML = options(config.automationChannelId);
+  $('automation-message').value = config.automationMessage ?? '';
+  $('automation-hours').value = String(config.automationIntervalHours ?? 24);
+  $('moderation-enabled').checked = !!config.moderationEnabled;
+  $('moderation-links').checked = !!config.moderationBlockLinks;
+  $('moderation-words').value = config.moderationBlockedWords ?? '';
   $('welcome-message').value = config.welcomeMessage ?? '';
   $('leaderboard-board').value = config.leaderboardBoard ?? 'richest';
   $('leaderboard-hours').value = String(config.leaderboardIntervalHours ?? 24);
@@ -182,6 +189,13 @@ $('settings').addEventListener('submit', async (event) => {
       leaderboardChannelId: $('leaderboard-channel').value,
       leaderboardBoard: $('leaderboard-board').value,
       leaderboardIntervalHours: Number($('leaderboard-hours').value) || 24,
+      monthlyChannelId: $('monthly-channel').value,
+      automationChannelId: $('automation-channel').value,
+      automationMessage: $('automation-message').value,
+      automationIntervalHours: Number($('automation-hours').value) || 24,
+      moderationEnabled: $('moderation-enabled').checked,
+      moderationBlockLinks: $('moderation-links').checked,
+      moderationBlockedWords: $('moderation-words').value,
     }),
   });
 

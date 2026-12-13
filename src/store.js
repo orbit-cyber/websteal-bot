@@ -17,6 +17,13 @@ export const defaults = {
   leaderboardChannelId: process.env.LEADERBOARD_CHANNEL_ID?.trim() ?? '',
   leaderboardBoard: 'richest',
   leaderboardIntervalHours: 24,
+  monthlyChannelId: '',
+  automationChannelId: '',
+  automationMessage: '',
+  automationIntervalHours: 24,
+  moderationEnabled: false,
+  moderationBlockLinks: false,
+  moderationBlockedWords: '',
 };
 
 let cache = null;

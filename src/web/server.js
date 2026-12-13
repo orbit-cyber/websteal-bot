@@ -155,6 +155,13 @@ export function startWeb(client) {
       leaderboardChannelId: text(body.leaderboardChannelId, 32),
       leaderboardBoard: boards[body.leaderboardBoard] ? body.leaderboardBoard : current.leaderboardBoard,
       leaderboardIntervalHours: Math.min(168, Math.max(1, Number(body.leaderboardIntervalHours) || 24)),
+      monthlyChannelId: text(body.monthlyChannelId, 32),
+      automationChannelId: text(body.automationChannelId, 32),
+      automationMessage: text(body.automationMessage, 500),
+      automationIntervalHours: Math.min(720, Math.max(1, Number(body.automationIntervalHours) || 24)),
+      moderationEnabled: body.moderationEnabled === true,
+      moderationBlockLinks: body.moderationBlockLinks === true,
+      moderationBlockedWords: text(body.moderationBlockedWords, 1000),
     });
 
     res.json({ config });

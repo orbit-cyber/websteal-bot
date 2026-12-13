@@ -1,6 +1,6 @@
-import { ActivityType, Client, Collection, Events, GatewayIntentBits, MessageFlags } from 'discord.js';
+import { ActivityType, Client, Collection, Events, GatewayIntentBits, MessageFlags, PermissionFlagsBits } from 'discord.js';
 
-import { readConfig } from '../store.js';
+import { readConfig, writeConfig } from '../store.js';
 import { getTop, links, site } from '../websteal.js';
 import { boardText, boards } from './boards.js';
 import { commands } from './commands/index.js';
@@ -10,6 +10,7 @@ export function startBot() {
   const intents = [GatewayIntentBits.Guilds];
   // Only members who arrive need the privileged Server Members intent.
   if (process.env.MEMBERS_INTENT === 'true') intents.push(GatewayIntentBits.GuildMembers);
+  if (process.env.MESSAGE_CONTENT_INTENT === 'true') intents.push(GatewayIntentBits.GuildMessages, GatewayIntentBits.MessageContent);
 
   const client = new Client({ intents });
   client.commands = new Collection(commands.map((command) => [command.data.name, command]));
@@ -18,6 +19,7 @@ export function startBot() {
   client.on(Events.InteractionCreate, (interaction) => onInteraction(interaction));
   client.on(Events.GuildMemberAdd, (member) => onMemberJoin(member));
   client.on(Events.GuildCreate, (guild) => onGuildJoin(guild));
+  client.on(Events.MessageCreate, (message) => moderateMessage(message));
 
   const token = process.env.DISCORD_TOKEN?.trim();
   if (!token) {
@@ -43,6 +45,7 @@ async function onReady(bot) {
   }
 
   startLeaderboardLoop(bot);
+  startAutomationLoop(bot);
 }
 
 // A server's own commands show at once, where global ones can take an hour, so
@@ -142,4 +145,55 @@ async function postLeaderboard(client, config) {
     embeds: [embed(`websteal · ${boards[key].name}`, boardText(top, key, 10))],
     components: buttonRows([linkButton('Leaderboards on websteal', links.leaderboards)]),
   });
+}
+
+
+async function moderateMessage(message) {
+  if (!message.guild || message.author.bot || message.member?.permissions.has(PermissionFlagsBits.ManageMessages)) return;
+  const configuredGuild = message.client.guilds.cache.get(process.env.GUILD_ID?.trim() ?? '') ?? message.client.guilds.cache.first();
+  if (message.guild.id !== configuredGuild?.id) return;
+  const config = readConfig();
+  if (!config.moderationEnabled || process.env.MESSAGE_CONTENT_INTENT !== 'true') return;
+  const content = message.content.toLowerCase();
+  const words = String(config.moderationBlockedWords || '').split(',').map((word) => word.trim().toLowerCase()).filter(Boolean);
+  const hasLink = config.moderationBlockLinks && /(?:https?:\/\/|www\.)\S+/i.test(content);
+  if (!hasLink && !words.some((word) => content.includes(word))) return;
+  await message.delete().catch((err) => console.error(`Could not moderate a message: ${err.message}`));
+}
+
+function startAutomationLoop(client) {
+  let running = false;
+  async function tick() {
+    if (running) return;
+    running = true;
+    try {
+      const config = readConfig();
+      const month = new Date().toISOString().slice(0, 7);
+      if (config.monthlyChannelId && config.lastMonthlyPost !== month) {
+        try {
+          const channel = await client.channels.fetch(config.monthlyChannelId);
+          const world = (await getTop()).worlds[0];
+          if (channel?.isTextBased() && world) {
+            await channel.send({
+              embeds: [embed('websteal · Top game this month', `Currently #1 on the all-time leaderboard: **${String(world.title).slice(0, 200)}** · ${Number(world.plays || 0).toLocaleString()} total plays`) ],
+              components: buttonRows([linkButton('Play this world', links.world(world.id))]),
+              allowedMentions: { parse: [] },
+            });
+            writeConfig({ lastMonthlyPost: month });
+          }
+        } catch (err) { console.error(`Could not post the monthly game: ${err.message}`); }
+      }
+      if (config.automationChannelId && config.automationMessage && Date.now() - (Number(config.lastAutomationPost) || 0) >= (Number(config.automationIntervalHours) || 24) * 3_600_000) {
+        try {
+          const channel = await client.channels.fetch(config.automationChannelId);
+          if (channel?.isTextBased()) {
+            await channel.send({ content: config.automationMessage, allowedMentions: { parse: [] } });
+            writeConfig({ lastAutomationPost: Date.now() });
+          }
+        } catch (err) { console.error(`Could not post the automatic message: ${err.message}`); }
+      }
+    } finally { running = false; }
+  }
+  tick().catch((err) => console.error(`Automation failed: ${err.message}`));
+  setInterval(() => tick().catch((err) => console.error(`Automation failed: ${err.message}`)), 60_000);
 }

@@ -107,8 +107,27 @@
             </label>
           </div>
 
+          <h2>Monthly game post</h2>
+          <label>Post in this channel
+            <select id="monthly-channel"><option value="">off</option></select>
+          </label>
+          <p class="hint">On the first of each month (UTC), posts the game currently at the top of websteal’s all-time leaderboard. This is not a monthly play count.</p>
+
+          <h2>Automatic message</h2>
+          <label>Post in this channel
+            <select id="automation-channel"><option value="">off</option></select>
+          </label>
+          <label>Message<textarea id="automation-message" rows="3" maxlength="500"></textarea></label>
+          <label>Every (hours)<input id="automation-hours" type="number" min="1" max="720" step="1" /></label>
+
+          <h2>Moderation</h2>
+          <p class="hint">Deletes matching messages from non-moderators. To use this, enable Message Content Intent in Discord’s Developer Portal and set MESSAGE_CONTENT_INTENT=true on your host. The bot needs Manage Messages permission.</p>
+          <label><input id="moderation-enabled" type="checkbox" /> Turn on moderation</label>
+          <label><input id="moderation-links" type="checkbox" /> Remove messages containing links</label>
+          <label>Blocked words <span class="hint">Separate words or phrases with commas</span><textarea id="moderation-words" rows="3" maxlength="1000"></textarea></label>
+
           <label>
-            Dashboard password <span class="hint">only if one is set on the server</span>
+            Dashboard password <span class="hint">Set DASHBOARD_PASSWORD on the host before saving settings</span>
             <input id="password" type="password" autocomplete="off" />
           </label>
 
