@@ -85,12 +85,14 @@ wait 15 minutes.
 
 ## Biometric unlock
 
-Under **Server → Biometric unlock**, once you are logged in with the password, tap
-**Add this device**: the browser asks for Face ID, Touch ID or your fingerprint and
-the bot keeps the matching public key. From then on the login box offers
-**Unlock with Face ID or fingerprint**, which opens the dashboard without typing
-the password. Up to three devices; each is listed with the day it was added and a
-**Remove** button.
+Off until you switch it on. Under **Server → Biometric unlock**, tick **Allow Face
+ID or fingerprint**, then tap **Add this device**: the browser asks where to keep
+the key — its own step, Passwords or Bitwarden, which no website can skip — and
+then for Face ID, Touch ID or your fingerprint, and the bot keeps the matching
+public key. From then on the login box offers **Unlock with Face ID or
+fingerprint** next to the password. Up to three devices; each is listed with the
+day it was added and a **Remove** button. Switch it off and the login asks for the
+password only, with the devices kept for next time.
 
 This is WebAuthn, done in the browser and checked on the server with `node:crypto`
 — the signed challenge is verified against the stored key, so only a public key is

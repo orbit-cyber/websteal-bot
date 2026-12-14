@@ -90,9 +90,10 @@
         <div class="card">
           <div class="card-head">
             <h2>Biometric unlock</h2>
-            <button class="btn" type="button" id="add-biometric">Add this device</button>
+            <label class="switch-row"><input type="checkbox" id="biometric-enabled" /> Allow Face ID or fingerprint</label>
           </div>
-          <p class="hint">Face ID, Touch ID or a fingerprint, checked by the browser and verified here. The password is asked for once to add a device; after that the login screen can open the dashboard with the device. Only a public key is kept, never anything that could sign in on its own.</p>
+          <p class="hint">Off, so the login box asks for the password and nothing else. Switch it on, then <b>Add this device</b>: iOS asks where to keep its key (Passwords or Bitwarden) and then for Face ID, Touch ID or your fingerprint, and the bot keeps only the matching public key.</p>
+          <button class="btn" type="button" id="add-biometric" hidden>Add this device</button>
           <ul class="commands" id="biometric-list"><li class="empty">No device added yet.</li></ul>
           <p class="hint" id="biometric-state"></p>
         </div>

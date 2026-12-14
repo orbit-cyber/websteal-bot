@@ -361,6 +361,22 @@ label {
   color: var(--dim);
 }
 
+/* One checkbox with its words beside it, for the Face ID switch. */
+.switch-row {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+}
+
+.switch-row input {
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  accent-color: var(--accent);
+}
+
 select,
 input,
 textarea {

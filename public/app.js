@@ -375,13 +375,40 @@ async function checkBiometrics() {
   if (!devicesSupported()) {
     $('biometric-login').hidden = true;
     $('add-biometric').hidden = true;
+    $('biometric-enabled').disabled = true;
     return;
   }
 
   const data = await fetch('/api/webauthn/available')
     .then((res) => res.json())
     .catch(() => ({}));
-  $('biometric-login').hidden = !data?.available;
+
+  // Off until it is switched on here, which is why the login box is password only.
+  $('biometric-enabled').checked = data?.enabled === true;
+  $('add-biometric').hidden = data?.enabled !== true;
+  $('biometric-login').hidden = data?.available !== true;
+}
+
+async function setBiometrics(on) {
+  $('biometric-state').textContent = on ? 'switching it on…' : 'switching it off…';
+
+  const res = await fetch('/api/webauthn/enable', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json', ...authHeaders() },
+    body: JSON.stringify({ on }),
+  });
+  const data = await res.json().catch(() => ({}));
+
+  if (!res.ok) {
+    $('biometric-state').textContent = data.error ?? 'that did not work';
+    return;
+  }
+
+  $('biometric-state').textContent = on
+    ? 'On. Add this device to open the dashboard with Face ID.'
+    : 'Off. The login box asks for the password only.';
+
+  await checkBiometrics();
 }
 
 async function biometricLogin() {
@@ -489,6 +516,7 @@ async function addBiometric() {
 
 $('biometric-login').addEventListener('click', () => biometricLogin());
 $('add-biometric').addEventListener('click', () => addBiometric());
+$('biometric-enabled').addEventListener('change', () => setBiometrics($('biometric-enabled').checked));
 
 document.addEventListener('click', async (event) => {
   const remove = event.target.closest('[data-remove]');

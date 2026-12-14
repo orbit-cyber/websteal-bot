@@ -120,11 +120,30 @@ export function startWeb(client) {
 
   const origin = (req) => `${req.protocol}://${req.get('host')}`;
 
+  // Off until it is switched on under Server → Biometric unlock, so nothing asks
+  // for Face ID and the login box shows the password alone.
+  const biometricOn = () => readConfig().biometric === true;
+
   app.get('/api/webauthn/available', (req, res) => {
-    res.json({ available: (readConfig().biometricDevices ?? []).length > 0 });
+    const enabled = biometricOn();
+    res.json({ enabled, available: enabled && (readConfig().biometricDevices ?? []).length > 0 });
+  });
+
+  app.post('/api/webauthn/enable', async (req, res) => {
+    const on = req.body?.on === true;
+    writeConfig({ biometric: on });
+
+    // Kept with the settings, so a deploy does not switch it back on.
+    await pushSettings(client).catch(() => {});
+    res.json({ enabled: on, available: on && (readConfig().biometricDevices ?? []).length > 0 });
   });
 
   app.post('/api/webauthn/register/options', (req, res) => {
+    if (!biometricOn()) {
+      res.status(400).json({ error: 'Face ID unlock is switched off in Settings. Switch it on first.' });
+      return;
+    }
+
     const devices = readConfig().biometricDevices ?? [];
     if (devices.length >= 3) {
       res.status(400).json({ error: 'Three devices are already added. Remove one first.' });
@@ -167,6 +186,11 @@ export function startWeb(client) {
   });
 
   app.post('/api/webauthn/login/options', (req, res) => {
+    if (!biometricOn()) {
+      res.status(400).json({ error: 'Face ID unlock is switched off in Settings.' });
+      return;
+    }
+
     const devices = readConfig().biometricDevices ?? [];
     if (!devices.length) {
       res.status(400).json({ error: 'No device has been added yet.' });
@@ -181,6 +205,11 @@ export function startWeb(client) {
   });
 
   app.post('/api/webauthn/login', (req, res) => {
+    if (!biometricOn()) {
+      res.status(401).json({ error: 'Face ID unlock is switched off in Settings.' });
+      return;
+    }
+
     const now = Date.now();
     for (const [ip, entry] of attempts) {
       if (entry.expires <= now) attempts.delete(ip);

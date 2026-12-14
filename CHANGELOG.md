@@ -1,3 +1,6 @@
+## 1.3.1
+- Face ID unlock is off until it is switched on under **Server → Biometric unlock**: until then the login asks for the password only, and no device can be added. Switching it off again keeps the added devices for next time.
+
 ## 1.3.0
 - Biometric unlock: add this device once with the password, then open the dashboard with Face ID, Touch ID or a fingerprint. The browser signs a challenge and the bot checks the signature against the public key it kept, so nothing that could sign in on its own is stored.
 - Up to three devices, each listed with when it was added and a Remove button.
