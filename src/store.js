@@ -49,6 +49,7 @@ export const defaults = {
   automodMentions: false,
   automodSpam: false,
   automodCaps: false,
+  biometricDevices: [],
 };
 
 let cache = null;

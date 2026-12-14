@@ -83,6 +83,21 @@ a cookie, so a reload cannot skip it. The password is **0362**; set
 `DASHBOARD_PASSWORD` on the host to change it. Five wrong tries from one address
 wait 15 minutes.
 
+## Biometric unlock
+
+Under **Server → Biometric unlock**, once you are logged in with the password, tap
+**Add this device**: the browser asks for Face ID, Touch ID or your fingerprint and
+the bot keeps the matching public key. From then on the login box offers
+**Unlock with Face ID or fingerprint**, which opens the dashboard without typing
+the password. Up to three devices; each is listed with the day it was added and a
+**Remove** button.
+
+This is WebAuthn, done in the browser and checked on the server with `node:crypto`
+— the signed challenge is verified against the stored key, so only a public key is
+ever kept and a copy of the settings message cannot be used to sign in. It needs
+https (Render and the preview both are) and a device with a screen lock. A failed
+or cancelled prompt changes nothing.
+
 ## The moderation panel
 
 Pick a channel under **Server → Moderation panel channel** and save: the bot posts
@@ -210,6 +225,7 @@ src/bot/suggestions.js  suggestions, their reactions and the staff decision
 src/bot/boards.js     how the three leaderboards read in a message
 src/bot/commands/     one file per slash command
 src/web/server.js     the dashboard's API and static files
+src/web/webauthn.js   biometric unlock: the challenge and the signature check
 public/               the dashboard itself
 render.yaml           the Render blueprint (Dockerfile, env vars, /healthz)
 data/config.json      written once you save settings (not in git)

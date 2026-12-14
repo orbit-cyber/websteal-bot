@@ -15,6 +15,7 @@
         <label for="login-password">Password</label>
         <input id="login-password" type="password" autocomplete="current-password" inputmode="numeric" />
         <button class="btn primary" type="submit">Open the dashboard</button>
+        <button class="btn" type="button" id="biometric-login" hidden>Unlock with Face ID or fingerprint</button>
         <p class="hint" id="login-state" role="status"></p>
       </form>
     </div>
@@ -84,6 +85,16 @@
             <a class="btn" id="invite" hidden>Invite it to the server</a>
           </div>
           <p class="hint" id="invite-hint">The invite link appears once DISCORD_CLIENT_ID is set on the host.</p>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <h2>Biometric unlock</h2>
+            <button class="btn" type="button" id="add-biometric">Add this device</button>
+          </div>
+          <p class="hint">Face ID, Touch ID or a fingerprint, checked by the browser and verified here. The password is asked for once to add a device; after that the login screen can open the dashboard with the device. Only a public key is kept, never anything that could sign in on its own.</p>
+          <ul class="commands" id="biometric-list"><li class="empty">No device added yet.</li></ul>
+          <p class="hint" id="biometric-state"></p>
         </div>
 
         <form class="card settings" id="settings">

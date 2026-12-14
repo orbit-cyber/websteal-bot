@@ -12,6 +12,7 @@ import { ensureModPanel } from '../bot/moderation.js';
 import { ensureRolePanel } from '../bot/roles.js';
 import { ensureTicketPanel } from '../bot/tickets.js';
 import { pushSettings } from '../bot/settingsSync.js';
+import { checkAssertion, checkRegistration, loginOptions, newChallenge, registerOptions } from './webauthn.js';
 import { readConfig, writeConfig } from '../store.js';
 import { arcadeGames, getProfile, getTop, links, site } from '../websteal.js';
 
@@ -46,9 +47,17 @@ export function startWeb(client) {
 
   // The dashboard asks for the password every time it is loaded or reloaded:
   // the page keeps the token it gets from /api/login in memory only, never in a
-  // cookie or in storage, so a reload throws it away.
+  // cookie or in storage, so a reload throws it away. The biometric steps have to
+  // be reachable before a login, which is why they are listed here.
+  const openPaths = new Set([
+    '/api/login',
+    '/api/webauthn/available',
+    '/api/webauthn/login/options',
+    '/api/webauthn/login',
+  ]);
+
   app.use('/api', (req, res, next) => {
-    if (req.originalUrl.split('?')[0] === '/api/login') return next();
+    if (openPaths.has(req.originalUrl.split('?')[0])) return next();
     if (validToken(req) || validHeader(req)) return next();
     return res.status(401).json({ error: 'Please log in.', login: true });
   });
@@ -81,6 +90,146 @@ export function startWeb(client) {
   app.post('/api/logout', (req, res) => {
     sessions.delete(req.get('x-dashboard-token') ?? '');
     res.json({ ok: true });
+  });
+
+  // --- biometrics ------------------------------------------------------
+  // A challenge is asked for, answered by the device, and thrown away, so a
+  // recorded answer cannot be used twice.
+  const challenges = new Map();
+
+  function challenge(kind) {
+    const now = Date.now();
+    for (const [key, entry] of challenges) {
+      if (entry.expires <= now) challenges.delete(key);
+    }
+
+    const id = newId();
+    const value = newChallenge();
+    challenges.set(id, { kind, value, expires: now + 5 * 60_000 });
+    return { id, value };
+  }
+
+  function takeChallenge(id, kind) {
+    const entry = challenges.get(String(id ?? ''));
+    challenges.delete(String(id ?? ''));
+    if (!entry || entry.kind !== kind || entry.expires <= Date.now()) {
+      throw new Error('that took too long, so try again');
+    }
+    return entry.value;
+  }
+
+  const origin = (req) => `${req.protocol}://${req.get('host')}`;
+
+  app.get('/api/webauthn/available', (req, res) => {
+    res.json({ available: (readConfig().biometricDevices ?? []).length > 0 });
+  });
+
+  app.post('/api/webauthn/register/options', (req, res) => {
+    const devices = readConfig().biometricDevices ?? [];
+    if (devices.length >= 3) {
+      res.status(400).json({ error: 'Three devices are already added. Remove one first.' });
+      return;
+    }
+
+    const { id, value } = challenge('register');
+    res.json({
+      id,
+      options: registerOptions({ challenge: value, rpId: req.hostname, name: 'websteal bot' }),
+    });
+  });
+
+  app.post('/api/webauthn/register', async (req, res) => {
+    try {
+      const value = takeChallenge(req.body?.id, 'register');
+      const checked = checkRegistration({
+        credential: req.body?.credential,
+        challenge: value,
+        origin: origin(req),
+        rpId: req.hostname,
+      });
+
+      const config = readConfig();
+      const label = text(req.body?.label, 40) || 'A device';
+      const devices = (config.biometricDevices ?? [])
+        .filter((device) => device.id !== checked.id)
+        .concat({ ...checked, label, at: Date.now() })
+        .slice(-3);
+
+      writeConfig({ biometricDevices: devices });
+
+      // Kept with the settings, so a deploy does not unregister the device.
+      await pushSettings(client).catch(() => {});
+
+      res.json({ ok: true, devices: devices.map(({ id, label, at }) => ({ id, label, at })) });
+    } catch (err) {
+      res.status(400).json({ error: err.message });
+    }
+  });
+
+  app.post('/api/webauthn/login/options', (req, res) => {
+    const devices = readConfig().biometricDevices ?? [];
+    if (!devices.length) {
+      res.status(400).json({ error: 'No device has been added yet.' });
+      return;
+    }
+
+    const { id, value } = challenge('login');
+    res.json({
+      id,
+      options: loginOptions({ challenge: value, rpId: req.hostname, devices }),
+    });
+  });
+
+  app.post('/api/webauthn/login', (req, res) => {
+    const now = Date.now();
+    for (const [ip, entry] of attempts) {
+      if (entry.expires <= now) attempts.delete(ip);
+    }
+
+    const tried = attempts.get(req.ip);
+    if (tried?.count >= 5 && tried.expires > now) {
+      res.status(429).json({ error: 'Too many tries. Wait 15 minutes and try again.' });
+      return;
+    }
+
+    try {
+      const value = takeChallenge(req.body?.id, 'login');
+      const devices = readConfig().biometricDevices ?? [];
+      const device = devices.find((entry) => entry.id === req.body?.credential?.id);
+      if (!device) throw new Error('that device is not one of the registered ones');
+
+      const { counter } = checkAssertion({
+        credential: req.body?.credential,
+        device,
+        challenge: value,
+        origin: origin(req),
+        rpId: req.hostname,
+      });
+
+      if (counter > 0 && counter > Number(device.counter ?? 0)) {
+        writeConfig({
+          biometricDevices: devices.map((entry) => (entry.id === device.id ? { ...entry, counter } : entry)),
+        });
+      }
+
+      attempts.delete(req.ip);
+      res.json({ token: issueToken() });
+    } catch (err) {
+      const count = (tried?.count ?? 0) + 1;
+      attempts.set(req.ip, { count, expires: now + 15 * 60_000 });
+      res.status(401).json({ error: err.message });
+    }
+  });
+
+  app.get('/api/webauthn/devices', (req, res) => {
+    res.json({ devices: (readConfig().biometricDevices ?? []).map(({ id, label, at }) => ({ id, label, at })) });
+  });
+
+  app.post('/api/webauthn/remove', async (req, res) => {
+    const devices = (readConfig().biometricDevices ?? []).filter((device) => device.id !== String(req.body?.id ?? ''));
+    writeConfig({ biometricDevices: devices });
+    await pushSettings(client).catch(() => {});
+    res.json({ devices: devices.map(({ id, label, at }) => ({ id, label, at })) });
   });
 
   app.use(express.static(publicDir, { extensions: ['html'] }));
@@ -330,4 +479,8 @@ function validToken(req) {
 function validHeader(req) {
   const header = req.get('x-dashboard-password');
   return typeof header === 'string' && safeEqual(header, dashboardPassword());
+}
+
+function newId() {
+  return crypto.randomBytes(12).toString('hex');
 }

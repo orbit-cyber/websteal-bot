@@ -318,6 +318,20 @@ async function start() {
 
 let opened = false;
 
+async function enterDashboard() {
+  $('login-password').value = '';
+  $('login-state').textContent = '';
+  $('gate').classList.remove('is-on');
+
+  if (opened) {
+    await loadTop();
+    return;
+  }
+
+  opened = true;
+  await start();
+}
+
 $('login-form').addEventListener('submit', async (event) => {
   event.preventDefault();
 
@@ -336,16 +350,163 @@ $('login-form').addEventListener('submit', async (event) => {
   }
 
   token = data.token;
-  $('login-password').value = '';
-  $('login-state').textContent = '';
-  $('gate').classList.remove('is-on');
+  await enterDashboard();
+});
 
-  if (opened) {
-    await loadTop();
+// --- biometrics -------------------------------------------------------------
+// The browser asks the device for Face ID, Touch ID or a fingerprint and hands
+// the signed answer here; the server checks it against the stored public key.
+
+const toBytes = (value) =>
+  Uint8Array.from(atob(String(value).replace(/-/g, '+').replace(/_/g, '/')), (char) => char.charCodeAt(0));
+
+const toB64url = (buffer) =>
+  btoa(String.fromCharCode(...new Uint8Array(buffer))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+
+const devicesSupported = () => typeof window.PublicKeyCredential === 'function' && !!navigator.credentials?.create;
+
+function deviceError(err) {
+  const said = String(err?.message ?? '');
+  if (/timed out|not allowed|abort/i.test(said)) return 'That was cancelled, so nothing changed.';
+  return said || 'That did not work.';
+}
+
+async function checkBiometrics() {
+  if (!devicesSupported()) {
+    $('biometric-login').hidden = true;
+    $('add-biometric').hidden = true;
     return;
   }
-  opened = true;
-  await start();
+
+  const data = await fetch('/api/webauthn/available')
+    .then((res) => res.json())
+    .catch(() => ({}));
+  $('biometric-login').hidden = !data?.available;
+}
+
+async function biometricLogin() {
+  $('login-state').textContent = 'asking your device…';
+
+  try {
+    const start = await fetch('/api/webauthn/login/options', { method: 'POST' }).then((res) => res.json());
+    if (start.error) throw new Error(start.error);
+
+    const credential = await navigator.credentials.get({
+      publicKey: {
+        ...start.options,
+        challenge: toBytes(start.options.challenge),
+
+        allowCredentials: start.options.allowCredentials.map((entry) => ({ ...entry, id: toBytes(entry.id) })),
+      },
+    });
+
+    const res = await fetch('/api/webauthn/login', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({
+        id: start.id,
+        credential: {
+          id: credential.id,
+          type: credential.type,
+          response: {
+            clientDataJSON: toB64url(credential.response.clientDataJSON),
+            authenticatorData: toB64url(credential.response.authenticatorData),
+            signature: toB64url(credential.response.signature),
+          },
+        },
+      }),
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(data.error ?? 'that did not work');
+
+    token = data.token;
+    await enterDashboard();
+  } catch (err) {
+    $('login-state').textContent = deviceError(err);
+  }
+}
+
+function renderDevices(list = []) {
+  $('biometric-list').innerHTML =
+    list
+      .map(
+        (device) =>
+          `<li><b>${escape(device.label)}</b><span>added ${escape(when(device.at))}</span><button class="btn" type="button" data-remove="${escape(device.id)}">Remove</button></li>`,
+      )
+      .join('') || '<li class="empty">No device added yet.</li>';
+}
+
+async function loadDevices() {
+  const data = await getJson('/api/webauthn/devices').catch(() => ({ devices: [] }));
+  renderDevices(data.devices ?? []);
+}
+
+async function addBiometric() {
+  $('biometric-state').textContent = 'asking your device…';
+
+  try {
+    const start = await fetch('/api/webauthn/register/options', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', ...authHeaders() },
+    }).then((res) => res.json());
+
+    if (start.error) throw new Error(start.error);
+
+    const credential = await navigator.credentials.create({
+      publicKey: {
+        ...start.options,
+        challenge: toBytes(start.options.challenge),
+        user: { ...start.options.user, id: toBytes(start.options.user.id) },
+      },
+    });
+
+    const res = await fetch('/api/webauthn/register', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', ...authHeaders() },
+      body: JSON.stringify({
+        id: start.id,
+        label: (navigator.platform || 'This device').slice(0, 40),
+        credential: {
+          id: credential.id,
+          type: credential.type,
+          response: {
+            clientDataJSON: toB64url(credential.response.clientDataJSON),
+            attestationObject: toB64url(credential.response.attestationObject),
+          },
+        },
+      }),
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(data.error ?? 'that did not work');
+
+    $('biometric-state').textContent = 'Added. The login screen can open with this device now.';
+    renderDevices(data.devices ?? []);
+    await checkBiometrics();
+  } catch (err) {
+    $('biometric-state').textContent = deviceError(err);
+  }
+}
+
+$('biometric-login').addEventListener('click', () => biometricLogin());
+$('add-biometric').addEventListener('click', () => addBiometric());
+
+document.addEventListener('click', async (event) => {
+  const remove = event.target.closest('[data-remove]');
+  if (!remove) return;
+
+  const res = await fetch('/api/webauthn/remove', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json', ...authHeaders() },
+    body: JSON.stringify({ id: remove.dataset.remove }),
+  });
+  const data = await res.json().catch(() => ({}));
+
+  renderDevices(data.devices ?? []);
+  $('biometric-state').textContent = 'Removed.';
+  await checkBiometrics();
 });
+
+checkBiometrics().catch(() => {});
+loadDevices().catch(() => {});
 
 $('login-password').focus();

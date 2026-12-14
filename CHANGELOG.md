@@ -1,3 +1,8 @@
+## 1.3.0
+- Biometric unlock: add this device once with the password, then open the dashboard with Face ID, Touch ID or a fingerprint. The browser signs a challenge and the bot checks the signature against the public key it kept, so nothing that could sign in on its own is stored.
+- Up to three devices, each listed with when it was added and a Remove button.
+- Unlocking with a device goes through the same rate limit as a wrong password.
+
 ## 1.2.1
 - The Server tab is six collapsible groups instead of one long list, with the Save button always in reach at the bottom and a Refresh button on the Moderation tab.
 
