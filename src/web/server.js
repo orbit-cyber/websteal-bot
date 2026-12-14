@@ -9,6 +9,8 @@ import express from 'express';
 import { alert, field } from '../bot/alerts.js';
 import { boards } from '../bot/boards.js';
 import { ensureModPanel } from '../bot/moderation.js';
+import { ensureRolePanel } from '../bot/roles.js';
+import { ensureTicketPanel } from '../bot/tickets.js';
 import { pushSettings } from '../bot/settingsSync.js';
 import { readConfig, writeConfig } from '../store.js';
 import { arcadeGames, getProfile, getTop, links, site } from '../websteal.js';
@@ -97,7 +99,7 @@ export function startWeb(client) {
       site,
       // The same permissions the README asks for in the portal's URL Generator.
       invite: clientId
-        ? `https://discord.com/oauth2/authorize?client_id=${clientId}&permissions=1099511720966&scope=bot%20applications.commands`
+        ? `https://discord.com/oauth2/authorize?client_id=${clientId}&permissions=1494917147718&scope=bot%20applications.commands`
         : null,
       boards: Object.entries(boards).map(([key, board]) => ({ key, name: board.name, blurb: board.blurb })),
       quickLinks,
@@ -173,13 +175,73 @@ export function startWeb(client) {
       goodbyeMessage: text(body.goodbyeMessage, 500) || current.goodbyeMessage,
       worldWatchChannelId: text(body.worldWatchChannelId, 32),
       updatesChannelId: text(body.updatesChannelId, 32),
+      ticketChannelId: text(body.ticketChannelId, 32),
+      suggestChannelId: text(body.suggestChannelId, 32),
+      rolesChannelId: text(body.rolesChannelId, 32),
+      risingChannelId: text(body.risingChannelId, 32),
+      selfRoles: Array.isArray(body.selfRoles)
+        ? body.selfRoles.map((id) => text(id, 32)).filter(Boolean).slice(0, 10)
+        : current.selfRoles,
+      automodInvites: body.automodInvites === true,
+      automodMentions: body.automodMentions === true,
+      automodSpam: body.automodSpam === true,
+      automodCaps: body.automodCaps === true,
     });
 
     // The settings are kept in the settings channel when one is set, so a
-    // deploy cannot lose them; then the moderation panel follows the channel.
+    // deploy cannot lose them; then the panels follow the channels picked.
     const kept = await pushSettings(client);
-    const panel = await ensureModPanel(client);
-    res.json({ config, kept, panel });
+    await ensureModPanel(client).catch(() => {});
+    await ensureTicketPanel(client).catch(() => {});
+    await ensureRolePanel(client).catch(() => {});
+    res.json({ config, kept });
+  });
+
+  // The Moderation tab: the last entries of the mod log and the open tickets.
+  app.get('/api/moderation', async (req, res) => {
+    const config = readConfig();
+    const entries = [];
+
+    if (config.modLogChannelId) {
+      const channel = await client.channels.fetch(config.modLogChannelId).catch(() => null);
+      if (channel?.isTextBased()) {
+        const messages = await channel.messages.fetch({ limit: 50 }).catch(() => null);
+        for (const message of messages?.values() ?? []) {
+          const card = message.embeds?.[0];
+          if (!card) continue;
+
+          const named = (name) => card.fields?.find((item) => item.name === name)?.value ?? '';
+          entries.push({
+            at: message.createdTimestamp,
+            action: card.title ?? 'Entry',
+            member: named('Member') || named('Author') || '',
+            reason: named('Reason'),
+            matched: named('Matched'),
+            by: named('By') || named('Closed by'),
+            handle: named('websteal'),
+            text: named('Text'),
+          });
+        }
+      }
+    }
+
+    const tickets = [];
+    if (config.ticketChannelId) {
+      const channel = await client.channels.fetch(config.ticketChannelId).catch(() => null);
+      if (channel) {
+        const active = await channel.threads?.fetchActive().catch(() => null);
+        for (const thread of active?.threads?.values() ?? []) {
+          tickets.push({
+            id: thread.id,
+            name: thread.name,
+            opened: thread.createdTimestamp,
+            count: thread.messageCount ?? 0,
+          });
+        }
+      }
+    }
+
+    res.json({ entries, tickets });
   });
 
   // Sends one real alert, so the channels can be checked without waiting for a

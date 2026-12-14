@@ -57,6 +57,8 @@ $('tabs').addEventListener('click', (event) => {
   for (const panel of document.querySelectorAll('.panel')) {
     panel.classList.toggle('is-on', panel.id === `panel-${button.dataset.panel}`);
   }
+
+  if (button.dataset.panel === 'moderation') loadModeration().catch(() => {});
 });
 
 $('board-switch').addEventListener('click', (event) => {
@@ -187,6 +189,15 @@ async function loadSettings() {
   $('goodbye-channel').innerHTML = options(config.goodbyeChannelId);
   $('worldwatch-channel').innerHTML = options(config.worldWatchChannelId);
   $('goodbye-message').value = config.goodbyeMessage ?? '';
+  $('ticket-channel').innerHTML = options(config.ticketChannelId);
+  $('suggest-channel').innerHTML = options(config.suggestChannelId);
+  $('roles-channel').innerHTML = options(config.rolesChannelId);
+  $('rising-channel').innerHTML = options(config.risingChannelId);
+  $('self-roles').value = (config.selfRoles ?? []).join('\n');
+  $('automod-invites').checked = !!config.automodInvites;
+  $('automod-mentions').checked = !!config.automodMentions;
+  $('automod-spam').checked = !!config.automodSpam;
+  $('automod-caps').checked = !!config.automodCaps;
   $('automation-message').value = config.automationMessage ?? '';
   $('automation-hours').value = String(config.automationIntervalHours ?? 24);
   $('moderation-enabled').checked = !!config.moderationEnabled;
@@ -225,6 +236,15 @@ $('settings').addEventListener('submit', async (event) => {
       goodbyeChannelId: $('goodbye-channel').value,
       goodbyeMessage: $('goodbye-message').value,
       worldWatchChannelId: $('worldwatch-channel').value,
+      ticketChannelId: $('ticket-channel').value,
+      suggestChannelId: $('suggest-channel').value,
+      rolesChannelId: $('roles-channel').value,
+      risingChannelId: $('rising-channel').value,
+      selfRoles: $('self-roles').value.split('\n').map((id) => id.trim()).filter(Boolean).slice(0, 10),
+      automodInvites: $('automod-invites').checked,
+      automodMentions: $('automod-mentions').checked,
+      automodSpam: $('automod-spam').checked,
+      automodCaps: $('automod-caps').checked,
     }),
   });
 
@@ -245,6 +265,38 @@ $('test-alert').addEventListener('click', async () => {
   const data = await res.json().catch(() => ({}));
   $('test-state').textContent = res.ok ? 'sent — look in the channel' : (data.error ?? `could not send (${res.status})`);
 });
+
+// --- moderation tab ------------------------------------------------------
+
+function when(stamp) {
+  return stamp ? new Date(stamp).toLocaleString('en-GB', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' }) : '—';
+}
+
+async function loadModeration() {
+  const list = $('moderation-list');
+  const tickets = $('ticket-list');
+
+  let data;
+  try {
+    data = await getJson('/api/moderation');
+  } catch (err) {
+    list.innerHTML = `<li class="empty">${escape(err.message)}</li>`;
+    return;
+  }
+
+  tickets.innerHTML =
+    (data.tickets ?? [])
+      .map((thread) => `<li><b>${escape(thread.name)}</b><span>${thread.count} message(s) · opened ${escape(when(thread.opened))}</span></li>`)
+      .join('') || '<li class="empty">Nothing open.</li>';
+
+  list.innerHTML =
+    (data.entries ?? [])
+      .map(
+        (entry) =>
+          `<li><b>${escape(entry.action)}</b><span>${escape(entry.member)}${entry.reason ? ` · ${escape(entry.reason)}` : ''}${entry.by ? ` · by ${escape(entry.by)}` : ''} · ${escape(when(entry.at))}</span></li>`,
+      )
+      .join('') || '<li class="empty">Nothing logged yet.</li>';
+}
 
 async function start() {
   try {

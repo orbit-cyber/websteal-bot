@@ -36,6 +36,19 @@ export const defaults = {
   lastTopWorldId: '',
   updatesChannelId: '',
   lastAnnouncedVersion: '',
+  ticketChannelId: '',
+  ticketPanelMessageId: '',
+  suggestChannelId: '',
+  rolesChannelId: '',
+  rolesPanelMessageId: '',
+  selfRoles: [],
+  risingChannelId: '',
+  risingSnapshot: [],
+  risingAt: 0,
+  automodInvites: false,
+  automodMentions: false,
+  automodSpam: false,
+  automodCaps: false,
 };
 
 let cache = null;

@@ -31,6 +31,11 @@ jobs:
           test -n "$token"
           curl -fsS -H "x-dashboard-token: $token" http://localhost:8080/api/status
           echo
+          for name in suggest rising poll giveaway eightball roll coinflip choose; do
+            curl -fsS -H "x-dashboard-token: $token" http://localhost:8080/api/status | grep -q "\"$name\"" \
+              || { echo "the /$name command is not registered"; exit 1; }
+          done
+          echo "new commands are registered"
           curl -fsS -H "x-dashboard-token: $token" http://localhost:8080/api/top | head -c 300
           echo
           curl -fsS http://localhost:8080/ | grep -c 'websteal bot'

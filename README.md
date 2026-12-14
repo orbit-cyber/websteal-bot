@@ -26,8 +26,11 @@ Not affiliated with websteal — it reads the site's public API:
 | `/arcade [game]` | the seven free cabinets, or one of them |
 | `/poll` | a question with up to four choices as buttons; tap again to take a vote back |
 | `/giveaway` | a prize, a length and a number of winners; draws when the time is up |
+| `/suggest` | puts an idea in the suggestions channel with 👍 and 👎 and a thread |
+| `/rising` | who gained the most bux since the last daily check |
 | `/userinfo [member]` | join date, account age, roles and top role |
 | `/changelog` | what the last three updates brought |
+| `/eightball`, `/roll`, `/coinflip`, `/choose` | a little fun, no settings needed |
 | `/server` | this server: members, channels, roles, boosts, when it was made, its owner |
 | `/invite` | the bot's invite link and the dashboard address, shown only to you |
 | `/ping` | round trip, uptime, servers, gateway |
@@ -66,6 +69,7 @@ On its own it also:
   Mod alerts report every message moderation removes, with the author, channel,
   reason, what matched, and the text. Both are off until a channel is picked.
 - **Commands** — what the bot registers.
+- **Moderation** — the open tickets and the last fifty entries of the mod log, read live through the bot.
 
 **Update notes.** Pick a channel under **Server → Update notes channel**. `CHANGELOG.md`
 in this repository holds one entry per version, newest first. When a new version
@@ -104,6 +108,25 @@ handle and posts it to the mod log, which is what websteal staff would need to a
 on. If a moderation endpoint is ever available, set `WEBSTEAL_MOD_URL` and
 `WEBSTEAL_MOD_TOKEN` and every warn, mute, kick and ban is sent there too.
 
+## Tickets, suggestions and roles
+
+- **Tickets** — pick a channel under **Server → Ticket panel channel** and save. One
+  button there opens a private thread between the member and the staff, with
+  **Claim** and **Close**; closing archives it and writes a line to the mod log.
+  Needs Manage Threads, Create Private Threads and Send Messages in Threads.
+- **Suggestions** — pick a channel under **Server → Suggestions channel**. `/suggest`
+  posts there with 👍 and 👎 as real Discord reactions, so the count survives a
+  restart, and opens a thread. Staff accept or decline with the two buttons.
+- **Self-roles** — pick a channel and paste up to ten role ids under **Server →
+  Self-roles**. The bot posts one menu; members add or remove a role themselves.
+  It needs Manage Roles, and its own role must sit above the ones it hands out.
+- **Auto-moderation** — four extra rules, off by default: Discord invites, more than
+  five mentions, the same message three times in ten seconds, and messages in
+  capitals. They work alongside the links and blocked words, and need
+  `MESSAGE_CONTENT_INTENT=true` like the rest of the message moderation.
+
+The **Moderation** tab lists the open tickets and the last fifty mod log entries.
+
 ## Setup
 
 1. **Make the bot** at <https://discord.com/developers/applications> → *New
@@ -115,8 +138,8 @@ on. If a moderation endpoint is ever available, set `WEBSTEAL_MOD_URL` and
    the dashboard's **Server** tab has an *Invite it to the server* button that
    asks for nothing. That link carries `bot` + `applications.commands` and the
    permissions view channels, send messages, embed links, read history, manage
-   messages, time out members, kick and ban. Without a running bot, make the same
-   link on the app's *OAuth2* → *URL Generator*.
+   messages, time out members, kick and ban, threads, roles and reactions. Without
+   a running bot, make the same link on the app's *OAuth2* → *URL Generator*.
 
 5. Put the token in `.env` (copy `.env.example`). The bot registers its
    commands in every server it is in as soon as it starts, so they appear within
@@ -155,8 +178,7 @@ Two things worth knowing on the free plan:
   (`RENDER_EXTERNAL_URL`) and asks itself for `/healthz` every 10 minutes, so
   it stays awake by itself. Nothing to set up; if it still sleeps, a paid
   instance ($7 a month, Starter) is the other way.
-- **Its disk is temporary.** Settings saved on the dashboard are written to
-  `data/config.json`, and the next deploy or restart throws that file away. So the
+- **Its disk is temporary.** Settings saved on the dashboard are written to  `data/config.json`, and the next deploy or restart throws that file away. So the
   bot also keeps the whole configuration in one message of its own in Discord and
   reads it back the moment it starts: it looks for that message in the channels it
   can read, and writes it on the first save when there is none yet. That means a
@@ -182,6 +204,10 @@ src/bot/alerts.js     maintenance and mod alerts
 src/bot/moderation.js the panel's buttons, forms and punishments
 src/bot/settingsSync.js  keeps the settings in a Discord channel across deploys
 src/bot/updates.js    reads CHANGELOG.md and announces a new version once
+src/bot/tickets.js    the ticket button, its private threads, claim and close
+src/bot/roles.js      the self-role menu
+src/bot/automod.js    the message rules moderation applies
+src/bot/suggestions.js  suggestions, their reactions and the staff decision
 src/bot/boards.js     how the three leaderboards read in a message
 src/bot/commands/     one file per slash command
 src/web/server.js     the dashboard's API and static files

@@ -1,3 +1,13 @@
+## 1.2.0
+- Tickets: one button opens a private thread with staff, with Claim and Close.
+- Suggestions: /suggest posts an idea with real reactions and a thread; staff accept or decline.
+- Self-roles: a menu of roles picked on the dashboard, members add or remove one.
+- Sharper moderation: Discord invites, mass mentions, repeated messages and all-caps.
+- /rising, and a daily post of who gained the most bux since the last check.
+- /eightball, /roll, /coinflip and /choose.
+- A Moderation tab on the dashboard showing open tickets and the mod log.
+- Status cards in a public channel now say what happened in plain words; the technical detail stays in the server log.
+
 ## 1.1.0
 - Polls with buttons to vote, and the same buttons to take a vote back.
 - Giveaways with an Enter button and a draw when the time is up.

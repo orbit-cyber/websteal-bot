@@ -26,6 +26,7 @@
         <button class="tab" data-panel="site">Websteal</button>
         <button class="tab" data-panel="server">Server</button>
         <button class="tab" data-panel="commands">Commands</button>
+        <button class="tab" data-panel="moderation">Moderation</button>
       </nav>
       <span class="pill" id="status-pill">checking…</span>
     </header>
@@ -141,6 +142,39 @@
           <label><input id="moderation-links" type="checkbox" /> Remove messages containing links</label>
           <label>Blocked words <span class="hint">Separate words or phrases with commas</span><textarea id="moderation-words" rows="3" maxlength="1000"></textarea></label>
 
+          <h2>Tickets</h2>
+          <label>Ticket panel channel
+            <select id="ticket-channel"><option value="">off</option></select>
+          </label>
+          <p class="hint">The bot posts an Open a ticket button there; a press opens a private thread between the member and staff.</p>
+
+          <h2>Suggestions</h2>
+          <label>Suggestions channel
+            <select id="suggest-channel"><option value="">off</option></select>
+          </label>
+          <p class="hint">/suggest posts there with 👍 and 👎 as real reactions and a thread for the discussion; staff accept or decline with the buttons.</p>
+
+          <h2>Self-roles</h2>
+          <label>Role menu channel
+            <select id="roles-channel"><option value="">off</option></select>
+          </label>
+          <label>Roles to offer <span class="hint">ids, one per line, ten at most</span>
+            <textarea id="self-roles" rows="3" maxlength="400"></textarea>
+          </label>
+          <p class="hint">The bot needs Manage Roles, and its own role must sit above the roles it hands out.</p>
+
+          <h2>Rising</h2>
+          <label>Daily movers channel
+            <select id="rising-channel"><option value="">off</option></select>
+          </label>
+          <p class="hint">Once a day: who gained the most bux since the last check. /rising shows the same thing on demand.</p>
+
+          <h2>Auto-moderation rules</h2>
+          <label><input id="automod-invites" type="checkbox" /> Remove Discord invites</label>
+          <label><input id="automod-mentions" type="checkbox" /> Remove messages with more than five mentions</label>
+          <label><input id="automod-spam" type="checkbox" /> Remove the same message three times in a row</label>
+          <label><input id="automod-caps" type="checkbox" /> Remove messages written in capitals</label>
+
           <h2>Updates</h2>
           <label>Update notes channel
             <select id="updates-channel"><option value="">off</option></select>
@@ -176,6 +210,19 @@
 
           <button class="btn primary" type="submit">Save settings</button>
         </form>
+      </section>
+
+      <section class="panel" id="panel-moderation">
+        <div class="card">
+          <h2>Open tickets</h2>
+          <ul class="commands" id="ticket-list"><li class="empty">Nothing open.</li></ul>
+        </div>
+
+        <div class="card">
+          <h2>Moderation history</h2>
+          <ul class="commands" id="moderation-list"><li class="empty">Nothing logged yet.</li></ul>
+          <p class="hint">The last fifty entries of the mod log channel.</p>
+        </div>
       </section>
 
       <section class="panel" id="panel-commands">
