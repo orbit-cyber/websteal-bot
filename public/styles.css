@@ -391,6 +391,81 @@ textarea {
   gap: 12px;
 }
 
+/* The settings card: one collapsible group per subject, so the Server tab opens
+   as six short headings instead of a long wall of fields. */
+.settings {
+  gap: 10px;
+  padding: 14px;
+}
+
+.group {
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: rgba(0, 0, 0, 0.18);
+  overflow: hidden;
+}
+
+.group[open] {
+  background: rgba(0, 0, 0, 0.28);
+}
+
+.group summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 13px 15px;
+  cursor: pointer;
+  font-size: 14px;
+  font-weight: 600;
+  list-style: none;
+}
+
+.group summary::-webkit-details-marker {
+  display: none;
+}
+
+.group summary::after {
+  content: '+';
+  color: var(--dim);
+  font-weight: 400;
+  font-size: 18px;
+  line-height: 1;
+}
+
+.group[open] summary::after {
+  content: '−';
+}
+
+.group summary:hover {
+  color: var(--accent);
+}
+
+.group-body {
+  display: grid;
+  gap: 12px;
+  padding: 4px 15px 16px;
+}
+
+.save-bar {
+  position: sticky;
+  bottom: 12px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: rgba(7, 16, 9, 0.92);
+  backdrop-filter: blur(10px);
+}
+
+.save-bar .hint {
+  flex: 1;
+  min-width: 180px;
+}
+
 .commands {
   list-style: none;
   margin: 0;

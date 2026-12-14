@@ -1,3 +1,6 @@
+## 1.2.1
+- The Server tab is six collapsible groups instead of one long list, with the Save button always in reach at the bottom and a Refresh button on the Moderation tab.
+
 ## 1.2.0
 - Tickets: one button opens a private thread with staff, with Claim and Close.
 - Suggestions: /suggest posts an idea with real reactions and a thread; staff accept or decline.

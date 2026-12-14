@@ -25,8 +25,8 @@
         <button class="tab is-on" data-panel="live">Live</button>
         <button class="tab" data-panel="site">Websteal</button>
         <button class="tab" data-panel="server">Server</button>
-        <button class="tab" data-panel="commands">Commands</button>
         <button class="tab" data-panel="moderation">Moderation</button>
+        <button class="tab" data-panel="commands">Commands</button>
       </nav>
       <span class="pill" id="status-pill">checking…</span>
     </header>
@@ -86,135 +86,161 @@
           <p class="hint" id="invite-hint">The invite link appears once DISCORD_CLIENT_ID is set on the host.</p>
         </div>
 
-        <form class="card" id="settings">
+        <form class="card settings" id="settings">
           <div class="card-head">
             <h2>Server settings</h2>
             <span class="hint" id="save-state"></span>
           </div>
 
-          <label>
-            Welcome channel
-            <select id="welcome-channel"><option value="">off</option></select>
-          </label>
+          <details class="group" open>
+            <summary>Welcome and goodbye</summary>
+            <div class="group-body">
+              <label>
+                Welcome channel
+                <select id="welcome-channel"><option value="">off</option></select>
+              </label>
 
-          <label>
-            Welcome message
-            <textarea id="welcome-message" rows="3" maxlength="500"></textarea>
-          </label>
-          <p class="hint">Placeholders: <code>{user}</code> · <code>{name}</code> · <code>{count}</code> · <code>{site}</code></p>
+              <label>
+                Welcome message
+                <textarea id="welcome-message" rows="3" maxlength="500"></textarea>
+              </label>
+              <p class="hint">Placeholders: <code>{user}</code> · <code>{name}</code> · <code>{count}</code> · <code>{site}</code></p>
 
-          <label>
-            Leaderboard channel
-            <select id="leaderboard-channel"><option value="">off</option></select>
-          </label>
+              <label>Goodbye channel
+                <select id="goodbye-channel"><option value="">off</option></select>
+              </label>
+              <label>Goodbye message
+                <textarea id="goodbye-message" rows="2" maxlength="500"></textarea>
+              </label>
+            </div>
+          </details>
 
-          <div class="row">
-            <label>
-              Board
-              <select id="leaderboard-board"></select>
-            </label>
-            <label>
-              Every (hours)
-              <input id="leaderboard-hours" type="number" min="1" max="168" step="1" />
-            </label>
+          <details class="group">
+            <summary>Leaderboards</summary>
+            <div class="group-body">
+              <label>
+                Leaderboard channel
+                <select id="leaderboard-channel"><option value="">off</option></select>
+              </label>
+
+              <div class="row">
+                <label>
+                  Board
+                  <select id="leaderboard-board"></select>
+                </label>
+                <label>
+                  Every (hours)
+                  <input id="leaderboard-hours" type="number" min="1" max="168" step="1" />
+                </label>
+              </div>
+
+              <label>Monthly game post in this channel
+                <select id="monthly-channel"><option value="">off</option></select>
+              </label>
+              <p class="hint">On the first of each month (UTC), posts the game currently at the top of websteal’s all-time leaderboard. This is not a monthly play count.</p>
+
+              <label>Daily movers channel
+                <select id="rising-channel"><option value="">off</option></select>
+              </label>
+              <p class="hint">Once a day: who gained the most bux since the last check. /rising shows the same thing on demand.</p>
+            </div>
+          </details>
+
+          <details class="group">
+            <summary>Automatic messages</summary>
+            <div class="group-body">
+              <label>Post in this channel
+                <select id="automation-channel"><option value="">off</option></select>
+              </label>
+              <label>Message<textarea id="automation-message" rows="3" maxlength="500"></textarea></label>
+              <label>Every (hours)<input id="automation-hours" type="number" min="1" max="720" step="1" /></label>
+            </div>
+          </details>
+
+          <details class="group">
+            <summary>Moderation</summary>
+            <div class="group-body">
+              <label>Moderation panel channel
+                <select id="modpanel-channel"><option value="">off</option></select>
+              </label>
+              <p class="hint">The bot posts a message there with Warn, Mute, Kick, Ban and Settings buttons. Save after picking the channel; every punishment is written to the mod log with the member's websteal handle.</p>
+
+              <label><input id="moderation-enabled" type="checkbox" /> Turn on message moderation</label>
+              <label><input id="moderation-links" type="checkbox" /> Remove messages containing links</label>
+              <label>Blocked words <span class="hint">Separate words or phrases with commas</span><textarea id="moderation-words" rows="3" maxlength="1000"></textarea></label>
+
+              <label><input id="automod-invites" type="checkbox" /> Remove Discord invites</label>
+              <label><input id="automod-mentions" type="checkbox" /> Remove messages with more than five mentions</label>
+              <label><input id="automod-spam" type="checkbox" /> Remove the same message three times in a row</label>
+              <label><input id="automod-caps" type="checkbox" /> Remove messages written in capitals</label>
+              <p class="hint">Message rules need Message Content Intent in Discord’s Developer Portal, <code>MESSAGE_CONTENT_INTENT=true</code> on the host, and Manage Messages for the bot.</p>
+            </div>
+          </details>
+
+          <details class="group">
+            <summary>Tickets, suggestions and roles</summary>
+            <div class="group-body">
+              <label>Ticket panel channel
+                <select id="ticket-channel"><option value="">off</option></select>
+              </label>
+              <p class="hint">The bot posts an Open a ticket button there; a press opens a private thread between the member and staff.</p>
+
+              <label>Suggestions channel
+                <select id="suggest-channel"><option value="">off</option></select>
+              </label>
+              <p class="hint">/suggest posts there with 👍 and 👎 as real reactions and a thread for the discussion; staff accept or decline with the buttons.</p>
+
+              <label>Role menu channel
+                <select id="roles-channel"><option value="">off</option></select>
+              </label>
+              <label>Roles to offer <span class="hint">ids, one per line, ten at most</span>
+                <textarea id="self-roles" rows="3" maxlength="400"></textarea>
+              </label>
+              <p class="hint">The bot needs Manage Roles, and its own role must sit above the roles it hands out.</p>
+            </div>
+          </details>
+
+          <details class="group">
+            <summary>Status and updates</summary>
+            <div class="group-body">
+              <label>Maintenance alerts channel
+                <select id="alerts-channel"><option value="">off</option></select>
+              </label>
+              <label>Mod alerts channel
+                <select id="modlog-channel"><option value="">off</option></select>
+              </label>
+              <p class="hint">Status cards say in plain words when the bot starts, joins a server, loses the connection or something fails. Mod alerts post every message moderation removes, with the author, channel, reason and text.</p>
+
+              <div class="row">
+                <button class="btn" type="button" id="test-alert">Send a test alert</button>
+                <span class="hint" id="test-state"></span>
+              </div>
+
+              <label>Update notes channel
+                <select id="updates-channel"><option value="">off</option></select>
+              </label>
+              <p class="hint">When a new version arrives, the bot posts what changed there once, from CHANGELOG.md. /changelog shows the last three at any time.</p>
+
+              <label>New top world channel
+                <select id="worldwatch-channel"><option value="">off</option></select>
+              </label>
+              <p class="hint">Posts when the most played world on websteal changes. It looks every ten minutes.</p>
+            </div>
+          </details>
+
+          <div class="save-bar">
+            <button class="btn primary" type="submit">Save settings</button>
+            <span class="hint">Everything above is saved together, and kept in Discord so a deploy cannot lose it.</span>
           </div>
-
-          <h2>Monthly game post</h2>
-          <label>Post in this channel
-            <select id="monthly-channel"><option value="">off</option></select>
-          </label>
-          <p class="hint">On the first of each month (UTC), posts the game currently at the top of websteal’s all-time leaderboard. This is not a monthly play count.</p>
-
-          <h2>Automatic message</h2>
-          <label>Post in this channel
-            <select id="automation-channel"><option value="">off</option></select>
-          </label>
-          <label>Message<textarea id="automation-message" rows="3" maxlength="500"></textarea></label>
-          <label>Every (hours)<input id="automation-hours" type="number" min="1" max="720" step="1" /></label>
-
-          <h2>Moderation</h2>
-          <label>Moderation panel channel
-            <select id="modpanel-channel"><option value="">off</option></select>
-          </label>
-          <p class="hint">The bot posts a message there with Warn, Mute, Kick, Ban and Settings buttons. Save after picking the channel; every punishment is written to the mod log with the member's websteal handle.</p>
-          <p class="hint">Deletes matching messages from non-moderators. To use this, enable Message Content Intent in Discord’s Developer Portal and set MESSAGE_CONTENT_INTENT=true on your host. The bot needs Manage Messages permission.</p>
-          <label><input id="moderation-enabled" type="checkbox" /> Turn on moderation</label>
-          <label><input id="moderation-links" type="checkbox" /> Remove messages containing links</label>
-          <label>Blocked words <span class="hint">Separate words or phrases with commas</span><textarea id="moderation-words" rows="3" maxlength="1000"></textarea></label>
-
-          <h2>Tickets</h2>
-          <label>Ticket panel channel
-            <select id="ticket-channel"><option value="">off</option></select>
-          </label>
-          <p class="hint">The bot posts an Open a ticket button there; a press opens a private thread between the member and staff.</p>
-
-          <h2>Suggestions</h2>
-          <label>Suggestions channel
-            <select id="suggest-channel"><option value="">off</option></select>
-          </label>
-          <p class="hint">/suggest posts there with 👍 and 👎 as real reactions and a thread for the discussion; staff accept or decline with the buttons.</p>
-
-          <h2>Self-roles</h2>
-          <label>Role menu channel
-            <select id="roles-channel"><option value="">off</option></select>
-          </label>
-          <label>Roles to offer <span class="hint">ids, one per line, ten at most</span>
-            <textarea id="self-roles" rows="3" maxlength="400"></textarea>
-          </label>
-          <p class="hint">The bot needs Manage Roles, and its own role must sit above the roles it hands out.</p>
-
-          <h2>Rising</h2>
-          <label>Daily movers channel
-            <select id="rising-channel"><option value="">off</option></select>
-          </label>
-          <p class="hint">Once a day: who gained the most bux since the last check. /rising shows the same thing on demand.</p>
-
-          <h2>Auto-moderation rules</h2>
-          <label><input id="automod-invites" type="checkbox" /> Remove Discord invites</label>
-          <label><input id="automod-mentions" type="checkbox" /> Remove messages with more than five mentions</label>
-          <label><input id="automod-spam" type="checkbox" /> Remove the same message three times in a row</label>
-          <label><input id="automod-caps" type="checkbox" /> Remove messages written in capitals</label>
-
-          <h2>Updates</h2>
-          <label>Update notes channel
-            <select id="updates-channel"><option value="">off</option></select>
-          </label>
-          <p class="hint">When a new version arrives, the bot posts what changed there once, from CHANGELOG.md. /changelog shows the last three at any time.</p>
-
-          <h2>Goodbye</h2>
-          <label>Goodbye channel
-            <select id="goodbye-channel"><option value="">off</option></select>
-          </label>
-          <label>Goodbye message
-            <textarea id="goodbye-message" rows="2" maxlength="500"></textarea>
-          </label>
-
-          <h2>World watch</h2>
-          <label>New top world channel
-            <select id="worldwatch-channel"><option value="">off</option></select>
-          </label>
-          <p class="hint">Posts when the most played world on websteal changes. It looks every ten minutes.</p>
-
-          <h2>Alerts</h2>
-          <label>Maintenance alerts channel
-            <select id="alerts-channel"><option value="">off</option></select>
-          </label>
-          <label>Mod alerts channel
-            <select id="modlog-channel"><option value="">off</option></select>
-          </label>
-          <p class="hint">Maintenance alerts post when the bot starts, joins a server, disconnects or reconnects, and whenever a command, a leaderboard post or a websteal read fails — each with the time, bot, servers, uptime, node version, host and the failure itself. Mod alerts post every message moderation removes, with the author, channel, reason, what matched and the text.</p>
-          <div class="row">
-            <button class="btn" type="button" id="test-alert">Send a test alert</button>
-            <span class="hint" id="test-state"></span>
-          </div>
-
-          <button class="btn primary" type="submit">Save settings</button>
         </form>
       </section>
 
       <section class="panel" id="panel-moderation">
         <div class="card">
-          <h2>Open tickets</h2>
+          <div class="card-head">
+            <h2>Open tickets</h2>
+            <button class="btn" type="button" id="refresh-moderation">Refresh</button>
+          </div>
           <ul class="commands" id="ticket-list"><li class="empty">Nothing open.</li></ul>
         </div>
 

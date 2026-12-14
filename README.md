@@ -51,7 +51,7 @@ On its own it also:
 
 - **Live** — bot state, server count, uptime, and the three websteal leaderboards.
 - **Websteal** — websteal.top in a frame, the arcade cabinets and quick links.
-- **Server** — welcome and leaderboard settings, a monthly top-game post, recurring messages, optional message moderation, a moderation panel channel, and two alert channels.
+- **Server** — one collapsible group per subject: welcome and goodbye, leaderboards, automatic messages, moderation, tickets and roles, status and updates. Saved together with the button at the bottom.
   Saved to `data/config.json`, which the bot reads while it runs.
   The monthly post reports the current all-time leader, not plays during the month;
   websteal's public leaderboard does not provide monthly counts. It posts once per
@@ -62,10 +62,9 @@ On its own it also:
   To moderate links or blocked phrases, enable Message Content Intent in the
   Discord Developer Portal, set `MESSAGE_CONTENT_INTENT=true` on the host, and
   grant the bot Manage Messages. Moderators with Manage Messages are exempt.
-  Maintenance alerts report the bot coming online, joining a server, a disconnect
-  or reconnect, and any failed command, leaderboard post, monthly post or
-  websteal read, each with the time, bot, servers, uptime, node version, host and
-  the failure's own stack; the button under the channels sends a test alert.
+  Status cards in the alerts channel say in plain words when the bot starts,
+  joins a server, loses the connection, or something fails — the technical detail
+  stays in the server log. The button under the channels sends a test card.
   Mod alerts report every message moderation removes, with the author, channel,
   reason, what matched, and the text. Both are off until a channel is picked.
 - **Commands** — what the bot registers.

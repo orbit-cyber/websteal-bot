@@ -61,6 +61,10 @@ $('tabs').addEventListener('click', (event) => {
   if (button.dataset.panel === 'moderation') loadModeration().catch(() => {});
 });
 
+document.addEventListener('click', (event) => {
+  if (event.target.closest('#refresh-moderation')) loadModeration().catch(() => {});
+});
+
 $('board-switch').addEventListener('click', (event) => {
   const button = event.target.closest('button[data-board]');
   if (!button) return;
